@@ -48,7 +48,7 @@ import {
   omit,
   pluralize,
 } from '../../lib/helpers'
-import type { TCategories, TCurrency, TTransaction } from '../../lib/types'
+import type { TCurrency, TTransaction } from '../../lib/types'
 import HighlighterText from '../highlighter-text'
 import { HoverableElement } from '../hoverables'
 import CategoryWithImage from './category-with-images'
@@ -62,16 +62,10 @@ const enum DROPDOWN_KEY {
 
 type TProps = TTransaction & {
   hasCategoryChanged: boolean
-  userCategories: TCategories[]
   currency: TCurrency
 }
 
-function TransactionItem({
-  hasCategoryChanged,
-  userCategories,
-  currency,
-  ...t
-}: TProps) {
+function TransactionItem({ hasCategoryChanged, currency, ...t }: TProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const query = searchParams.get(SEARCH_PARAM.QUERY)?.toString() || ''
@@ -117,14 +111,11 @@ Time: ${formatTime(t.createdAt)}`
         images,
         ...restT
       } = omit(transaction, [])
-      await toast.promise(
-        createTransaction(userId, userCategories, createFormData(restT)),
-        {
-          loading: 'Repeating transaction...',
-          success: 'Transaction repeated.',
-          error: 'Failed to repeat transaction.',
-        },
-      )
+      await toast.promise(createTransaction(userId, createFormData(restT)), {
+        loading: 'Repeating transaction...',
+        success: 'Transaction repeated.',
+        error: 'Failed to repeat transaction.',
+      })
     } catch (err) {
       throw err
     }

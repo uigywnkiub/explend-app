@@ -4,9 +4,7 @@ import { useState } from 'react'
 import Confetti from 'react-confetti'
 import useWindowSize from 'react-use/lib/useWindowSize'
 
-import { COOKIE_CONFETTI } from '@/config/constants/cookies'
-
-import { setCookie } from '@/app/lib/actions'
+import { setConfettiSeenCookie } from '@/app/lib/actions'
 
 export default function ConfettiRain() {
   const [party, setParty] = useState(true)
@@ -22,11 +20,7 @@ export default function ConfettiRain() {
       onConfettiComplete={async (confetti) => {
         setParty(false)
         confetti?.reset()
-        await setCookie(
-          COOKIE_CONFETTI.NAME,
-          COOKIE_CONFETTI.VALUE,
-          COOKIE_CONFETTI.MAX_AGE,
-        )
+        await setConfettiSeenCookie()
       }}
     />
   )

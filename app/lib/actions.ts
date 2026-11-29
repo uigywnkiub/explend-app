@@ -7,12 +7,10 @@ import { auth, signOut } from '@/auth'
 import { SignOutError } from '@auth/core/errors'
 import { Resend } from 'resend'
 
-import { COOKIE_FEEDBACK } from '@/config/constants/cookies'
+import { COOKIE_CONFETTI, COOKIE_FEEDBACK } from '@/config/constants/cookies'
 import {
   AI_NAME,
   APP_NAME,
-  DEFAULT_CATEGORY,
-  DEFAULT_CATEGORY_EMOJI,
   RESEND_API_KEY,
   RESEND_EMAIL,
 } from '@/config/constants/main'
@@ -21,7 +19,6 @@ import { ROUTE } from '@/config/constants/routes'
 
 import TransactionModel from '@/app/lib/models/transaction.model'
 import UserSettingsModel from '@/app/lib/models/user-settings.model'
-import { parseCreateTransactionFormData } from '@/app/lib/schemas/transaction.schema'
 
 import {
   CompletionAIModel,
@@ -29,6 +26,7 @@ import {
   TextAIModel,
   UploadReceiptAIModel,
 } from './ai'
+import { requireAuthenticatedUserId } from './authenticated-user'
 import {
   getCachedAiFeaturesEnabledData,
   getCachedBalanceCardData,
@@ -52,13 +50,9 @@ import {
   getUserTransactionsCacheTag,
 } from './cached-queries'
 import { parseMonobankCsv, parsePrivat24Xlsx } from './data'
-import {
-  capitalizeFirstLetter,
-  getCategoryItemNames,
-  getCategoryWithEmoji,
-  resolveImportedCategory,
-} from './helpers'
+import { getCategoryItemNames, resolveImportedCategory } from './helpers'
 import dbConnect from './mongodb'
+import { createTransactionForUser } from './transaction-service'
 import type {
   TBank,
   TCategories,
@@ -86,6 +80,7 @@ export const getAuthSession = async (): Promise<TSession> => {
     throw err
   }
 }
+
 function revalidateUserTransactions(userId: TUserId) {
   revalidateTag(getUserTransactionsCacheTag(userId), { expire: 0 })
 }
@@ -95,8 +90,7 @@ function revalidateUserSettings(userId: TUserId) {
 }
 
 async function assertAiFeaturesEnabled() {
-  const userId = (await auth())?.user?.email
-  if (!userId) throw new Error(`You must be signed in to use ${AI_NAME.FULL}.`)
+  const userId = await requireAuthenticatedUserId()
 
   await dbConnect()
   const settings = await UserSettingsModel.findOne({ userId })
@@ -121,24 +115,35 @@ export async function signOutAccount(): Promise<void> {
 export async function getBalance(
   userId: TUserId,
 ): Promise<TTransaction['balance']> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedBalanceData(userId)
 }
-export const getCachedBalance = async (userId: TUserId) =>
-  getCachedBalanceData(userId)
+export const getCachedBalance = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedBalanceData(userId)
+}
 
 export async function getBalanceCardData(userId: TUserId): Promise<{
   total: { income: number; expense: number }
   weeklyTransactions: Pick<TTransaction, 'amount' | 'isIncome' | 'createdAt'>[]
 }> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedBalanceCardData(userId)
 }
 
 export async function getTransactionLimit(
   userId: TUserId,
 ): Promise<TUserSettings['transactionLimit']> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedTransactionLimitData(userId)
 }
 export async function getAiFeaturesEnabled(userId: TUserId): Promise<boolean> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedAiFeaturesEnabledData(userId)
 }
 
@@ -146,6 +151,7 @@ export async function updateAiFeaturesEnabled(
   userId: TUserId,
   enabled: boolean,
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) throw new Error('User ID is required to update user settings.')
   await dbConnect()
   await UserSettingsModel.updateOne(
@@ -155,19 +161,28 @@ export async function updateAiFeaturesEnabled(
   )
   revalidateUserSettings(userId)
 }
-export const getCachedTransactionLimit = async (userId: TUserId) =>
-  getCachedTransactionLimitData(userId)
+export const getCachedTransactionLimit = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedTransactionLimitData(userId)
+}
 
 export async function getCurrency(userId: TUserId): Promise<TCurrency> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedCurrencyData(userId)
 }
-export const getCachedCurrency = async (userId: TUserId) =>
-  getCachedCurrencyData(userId)
+export const getCachedCurrency = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedCurrencyData(userId)
+}
 
 export async function updateCurrency(
   userId: TUserId,
   currency: TCurrency,
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to update currency.')
   }
@@ -192,6 +207,7 @@ export async function updateTransactionLimit(
   userId: TUserId,
   transactionLimit: TUserSettings['transactionLimit'],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to update transactions limit.')
   }
@@ -216,6 +232,7 @@ export async function updateForecastMonthsBack(
   userId: TUserId,
   forecastMonthsBack: number,
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) throw new Error('User ID is required to update forecast months.')
   if (
     !Number.isInteger(forecastMonthsBack) ||
@@ -238,6 +255,7 @@ export async function updateSalaryDay(
   userId: TUserId,
   salaryDay: TUserSettings['salaryDay'],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to update salary day.')
   }
@@ -264,71 +282,14 @@ export async function updateSalaryDay(
 
 export async function createTransaction(
   userId: TUserId,
-  userCategories: TCategories[],
   formData: FormData,
 ): Promise<void> {
-  if (!userId) {
-    throw new Error('User ID is required to create a transaction.')
-  }
-  if (!userCategories || userCategories.length === 0) {
-    throw new Error(
-      'At least one category is required to create a transaction.',
-    )
-  }
-  try {
-    const formValues = parseCreateTransactionFormData(formData)
-    const newTransaction: Omit<
-      TTransaction,
-      'createdAt' | 'updatedAt' | 'isEdited'
-    > = {
-      id: crypto.randomUUID(),
-      userId,
-      description: capitalizeFirstLetter(formValues.description).trim(),
-      amount: formValues.amount,
-      category:
-        getCategoryWithEmoji(formValues.category, userCategories) ||
-        (`${DEFAULT_CATEGORY_EMOJI} ${DEFAULT_CATEGORY}` as TTransaction['category']),
-      isIncome: formValues.isIncome === 'true',
-      isSubscription: formValues.isSubscription === 'true',
-      isTest: formValues.isTest === 'true',
-      balance: '0' as TTransaction['balance'],
-      images: formValues.images,
-    }
-    const amount = parseFloat(newTransaction.amount)
-    let balance = 0
-    if (newTransaction.isIncome) {
-      balance += amount
-    } else {
-      balance -= amount
-    }
-    newTransaction.balance = balance.toString()
+  const authenticatedUserId = await requireAuthenticatedUserId(userId)
 
-    const customDate = formValues.date ? new Date(formValues.date) : null
-    const createPayload =
-      customDate && !isNaN(customDate.getTime())
-        ? { ...newTransaction, createdAt: customDate }
-        : newTransaction
-
-    await dbConnect()
-    const session = await TransactionModel.startSession()
-    try {
-      session.startTransaction()
-      await TransactionModel.create([createPayload], { session })
-      await session.commitTransaction()
-      session.endSession()
-      revalidateUserTransactions(userId)
-      revalidatePath(ROUTE.HOME)
-    } catch (err) {
-      await session.abortTransaction()
-      session.endSession()
-      throw err
-    }
-  } catch (err) {
-    throw err
-  }
+  await createTransactionForUser(authenticatedUserId, formData)
 }
 
-export async function setCookie(
+async function setCookie(
   name: TCookie['NAME'],
   value: TCookie['VALUE'],
   maxAge: TCookie['MAX_AGE'],
@@ -341,6 +302,14 @@ export async function setCookie(
     sameSite: 'lax',
     path: ROUTE.HOME,
   })
+}
+
+export async function setConfettiSeenCookie(): Promise<void> {
+  await setCookie(
+    COOKIE_CONFETTI.NAME,
+    COOKIE_CONFETTI.VALUE,
+    COOKIE_CONFETTI.MAX_AGE,
+  )
 }
 
 export async function sendFeedback(formData: FormData) {
@@ -371,22 +340,33 @@ export async function sendFeedback(formData: FormData) {
 export async function getCountDocuments(
   userId: TUserId,
 ): Promise<TGetTransactions['totalEntries']> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedCountDocumentsData(userId)
 }
-export const getCachedCountDocuments = async (userId: TUserId) =>
-  getCachedCountDocumentsData(userId)
+export const getCachedCountDocuments = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedCountDocumentsData(userId)
+}
 
 export async function getUserSettingsCategories(
   userId: TUserId,
 ): Promise<TCategories[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedUserCategoriesData(userId)
 }
-export const getCachedUserCategories = async (userId: TUserId) =>
-  getCachedUserCategoriesData(userId)
+export const getCachedUserCategories = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedUserCategoriesData(userId)
+}
 
 export async function getUserPushSubscriptions(
   userId: TUserId,
 ): Promise<TPushSubscription[]> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to fetch push subscriptions.')
   }
@@ -406,6 +386,7 @@ export async function updateUserCategories(
   userId: TUserId,
   categories: TCategories[],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to update categories.')
   }
@@ -428,6 +409,8 @@ export async function getTransactions(
   limit: number = DEFAULT_TRANSACTION_LIMIT,
   isSearch: boolean = false,
 ): Promise<TGetTransactions> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedTransactionsData(userId, offset, limit, isSearch)
 }
 export const getCachedTransactions = async (
@@ -435,11 +418,16 @@ export const getCachedTransactions = async (
   offset: number = 0,
   limit: number = DEFAULT_TRANSACTION_LIMIT,
   isSearch: boolean = false,
-) => getCachedTransactionsData(userId, offset, limit, isSearch)
+) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedTransactionsData(userId, offset, limit, isSearch)
+}
 
 export async function getAllTransactions(
   userId: TUserId,
 ): Promise<TTransaction[]> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to get all transactions.')
   }
@@ -462,6 +450,7 @@ export async function importTransactions(
   userId: TUserId,
   transactions: Partial<TTransaction>[],
 ): Promise<TImportTransactions> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to get all transactions.')
   }
@@ -495,11 +484,7 @@ export async function importTransactions(
 }
 
 export async function getDataDump(userId: TUserId) {
-  if (!userId) throw new Error('User ID is required to export a data dump.')
-  const authenticatedUserId = (await auth())?.user?.email
-  if (!authenticatedUserId || authenticatedUserId !== userId) {
-    throw new Error('You are not authorized to export this data.')
-  }
+  await requireAuthenticatedUserId(userId)
   await dbConnect()
 
   const [transactions, settings] = await Promise.all([
@@ -532,11 +517,7 @@ export async function importDataDump(
     transactions: Partial<TTransaction>[]
   },
 ): Promise<TImportTransactions> {
-  if (!userId) throw new Error('User ID is required to import a data dump.')
-  const authenticatedUserId = (await auth())?.user?.email
-  if (!authenticatedUserId || authenticatedUserId !== userId) {
-    throw new Error('You are not authorized to import data for this account.')
-  }
+  await requireAuthenticatedUserId(userId)
   await dbConnect()
 
   if (dump.usersettings) {
@@ -571,20 +552,29 @@ export async function importDataDump(
 export async function getTableTransactions(
   userId: TUserId,
 ): Promise<TTableTransaction[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedTableTransactionsData(userId)
 }
 
 export async function getChartTransactions(
   userId: TUserId,
 ): Promise<TTransaction[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedChartTransactionsData(userId)
 }
-export const getCachedChartTransactions = async (userId: TUserId) =>
-  getCachedChartTransactionsData(userId)
+export const getCachedChartTransactions = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedChartTransactionsData(userId)
+}
 
 export async function getMonthlyReportTransactions(
   userId: TUserId,
 ): Promise<TTransaction[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedMonthlyReportTransactionsData(userId)
 }
 
@@ -592,31 +582,41 @@ export async function getTransactionsWithChangedCategoryIds(
   userId: TUserId,
   categories: TCategories[],
 ): Promise<TTransaction['id'][]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedTransactionsWithChangedCategoryIdsData(userId, categories)
 }
 
 export async function getSubscriptionTransactions(
   userId: TUserId,
 ): Promise<TTransaction[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedSubscriptionTransactionsData(userId)
 }
 
 export async function getRecentTransactionsForLimits(
   userId: TUserId,
 ): Promise<TTransaction[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedRecentTransactionsForLimitsData(userId)
 }
 
 export async function importBankTransactions(
   userId: TUserId,
-  userCategories: TCategories[],
   bank: TBank,
   payload: string, // csvText for Monobank, base64 for Privat24.
 ): Promise<TImportTransactions> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to create a transaction.')
   }
-  if (!userCategories || userCategories.length === 0) {
+  if (bank !== 'monobank' && bank !== 'privat24') {
+    throw new Error('Unsupported bank statement format.')
+  }
+  const userCategories = await getCachedUserCategoriesData(userId)
+  if (!userCategories.length) {
     throw new Error(
       'At least one category is required to create a transaction.',
     )
@@ -695,6 +695,7 @@ export async function editTransactionById(
   id: TTransaction['id'],
   newTransactionData: Partial<TTransaction>,
 ): Promise<void> {
+  const userId = await requireAuthenticatedUserId()
   if (!id) {
     throw new Error('Transaction ID is required to update a transaction.')
   }
@@ -733,22 +734,28 @@ export async function editTransactionById(
       const newCreatedAt = newTransactionData.createdAt
         ? new Date(newTransactionData.createdAt)
         : null
-      const existingTransaction = await TransactionModel.findOne({ id })
+      const existingTransaction = await TransactionModel.findOne({
+        id,
+        userId,
+      })
         .select('userId -_id')
         .lean<{ userId: TUserId }>()
-      await TransactionModel.updateOne({ id }, updateFields, { session })
+      if (!existingTransaction) {
+        throw new Error('Transaction not found.')
+      }
+      await TransactionModel.updateOne({ id, userId }, updateFields, {
+        session,
+      })
       if (newCreatedAt) {
         await TransactionModel.collection.updateOne(
-          { id },
+          { id, userId },
           { $set: { createdAt: newCreatedAt } },
           { session },
         )
       }
       await session.commitTransaction()
       session.endSession()
-      if (existingTransaction) {
-        revalidateUserTransactions(existingTransaction.userId)
-      }
+      revalidateUserTransactions(userId)
       revalidatePath(ROUTE.HOME)
     } catch (err) {
       await session.abortTransaction()
@@ -766,6 +773,7 @@ export async function updateCategories(
   updatedCategories: Partial<TCategories>,
   transactionCategoryRename?: { from: string; to: string; migrate: boolean },
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to update categories.')
   }
@@ -820,6 +828,7 @@ export async function getCategoryTransactionCount(
   userId: TUserId,
   category: string,
 ): Promise<number> {
+  await requireAuthenticatedUserId(userId)
   if (!userId || !category) return 0
   await dbConnect()
 
@@ -831,6 +840,7 @@ export async function resetCategories(
   categories: TCategories[],
   withPathRevalidate: boolean = true,
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to update categories.')
   }
@@ -844,16 +854,14 @@ export async function resetCategories(
 }
 
 export async function deleteTransaction(id: TTransaction['id']): Promise<void> {
+  const userId = await requireAuthenticatedUserId()
   if (!id) {
     throw new Error('Transaction ID is required to delete a transaction.')
   }
   try {
     await dbConnect()
-    const transaction = await TransactionModel.findOne({ id })
-      .select('userId -_id')
-      .lean<{ userId: TUserId }>()
-    await TransactionModel.deleteOne({ id })
-    if (transaction) revalidateUserTransactions(transaction.userId)
+    const result = await TransactionModel.deleteOne({ id, userId })
+    if (result.deletedCount > 0) revalidateUserTransactions(userId)
     revalidatePath(ROUTE.HOME)
   } catch (err) {
     throw err
@@ -863,8 +871,7 @@ export async function deleteTransaction(id: TTransaction['id']): Promise<void> {
 export async function deleteTransactions(
   ids: TTransaction['id'][],
 ): Promise<number> {
-  const userId = (await auth())?.user?.email
-  if (!userId) throw new Error('You must be signed in to delete transactions.')
+  const userId = await requireAuthenticatedUserId()
   if (!Array.isArray(ids) || ids.length === 0) {
     throw new Error('At least one transaction ID is required.')
   }
@@ -889,6 +896,7 @@ export async function deleteTransactions(
 }
 
 export async function deleteTestTransactions(userId: TUserId): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to delete test transactions.')
   }
@@ -905,15 +913,15 @@ export async function deleteTestTransactions(userId: TUserId): Promise<void> {
 export async function findTransactionById(
   id: TTransaction['id'],
 ): Promise<TTransaction | null> {
+  const userId = await requireAuthenticatedUserId()
   if (!id) {
-    throw new Error(
-      'Transaction ID and User ID are required to find a transaction.',
-    )
+    throw new Error('Transaction ID is required to find a transaction.')
   }
   try {
     await dbConnect()
     const transaction = await TransactionModel.findOne({
       id,
+      userId,
     }).lean<TTransaction>({
       transform: (doc) => {
         if (!doc) return
@@ -931,6 +939,7 @@ export async function findTransactionById(
 export async function deleteAllTransactionsAndSignOut(
   userId: TUserId,
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to delete all transactions.')
   }
@@ -948,24 +957,34 @@ export async function deleteAllTransactionsAndSignOut(
 export async function getCategoryLimits(
   userId: TUserId,
 ): Promise<TCategoryLimits[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedCategoryLimitsData(userId)
 }
 
 export async function getSalaryDay(
   userId: TUserId,
 ): Promise<TUserSettings['salaryDay']> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedSalaryDayData(userId)
 }
 export async function getForecastMonthsBack(userId: TUserId): Promise<number> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedForecastMonthsBackData(userId)
 }
-export const getCachedSalaryDay = async (userId: TUserId) =>
-  getCachedSalaryDayData(userId)
+export const getCachedSalaryDay = async (userId: TUserId) => {
+  await requireAuthenticatedUserId(userId)
+
+  return getCachedSalaryDayData(userId)
+}
 
 export async function addLimit(
   userId: TUserId,
   categoryLimits: TCategoryLimits[],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to add category limits.')
   }
@@ -990,6 +1009,7 @@ export async function deleteLimit(
   userId: TUserId,
   categoryName: TCategoryLimits['categoryName'],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to delete a category limit.')
   }
@@ -1019,6 +1039,7 @@ export async function editLimit(
   categoryName: TCategoryLimits['categoryName'],
   newLimitAmount: TCategoryLimits['limitAmount'],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to edit a category limit.')
   }
@@ -1059,6 +1080,7 @@ export async function addSubscription(
   userId: TUserId,
   subscriptions: Omit<TSubscriptions, '_id'>[],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to add subscription.')
   }
@@ -1082,6 +1104,8 @@ export async function addSubscription(
 export async function getSubscriptions(
   userId: TUserId,
 ): Promise<TSubscriptions[]> {
+  await requireAuthenticatedUserId(userId)
+
   return getCachedSubscriptionsData(userId)
 }
 
@@ -1090,6 +1114,7 @@ export async function setSubscriptionPaused(
   _id: TTransaction['id'],
   isPaused: boolean,
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) throw new Error('User ID is required to pause subscriptions.')
   if (!_id) throw new Error('_id is required to pause subscription.')
 
@@ -1117,6 +1142,7 @@ export async function editSubscription(
   autoRenew: TSubscriptions['autoRenew'],
   renewDay: TSubscriptions['renewDay'],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to edit subscriptions.')
   }
@@ -1167,6 +1193,7 @@ export async function deleteSubscription(
   userId: TUserId,
   _id: TTransaction['id'],
 ): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to delete subscription.')
   }
@@ -1195,6 +1222,7 @@ export async function deleteSubscription(
 }
 
 export async function resetAllSubscriptions(userId: TUserId): Promise<void> {
+  await requireAuthenticatedUserId(userId)
   if (!userId) {
     throw new Error('User ID is required to remove all subscriptions.')
   }

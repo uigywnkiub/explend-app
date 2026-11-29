@@ -6,16 +6,14 @@ import { sendNotification, setVapidDetails } from 'web-push'
 import { ROUTE } from '@/config/constants/routes'
 
 import {
-  createTransaction,
-  getCurrency,
-  getSubscriptions,
-  getUserPushSubscriptions,
-  getUserSettingsCategories,
-} from '@/app/lib/actions'
+  getCachedCurrencyData,
+  getCachedSubscriptionsData,
+} from '@/app/lib/cached-queries'
 import { createFormData, getEmojiFromCategory } from '@/app/lib/helpers'
 import UserSettingsModel from '@/app/lib/models/user-settings.model'
 import dbConnect from '@/app/lib/mongodb'
-import { TTransaction } from '@/app/lib/types'
+import { createTransactionForUser } from '@/app/lib/transaction-service'
+import type { TPushSubscription, TTransaction } from '@/app/lib/types'
 
 export const maxDuration = 60 // Secs.
 
@@ -27,7 +25,10 @@ setVapidDetails(
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (
+    !process.env.CRON_SECRET ||
+    authHeader !== `Bearer ${process.env.CRON_SECRET}`
+  ) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -51,13 +52,14 @@ export async function GET(req: NextRequest) {
     const errors: string[] = []
     let notified = false
 
-    const [subscriptions, userCategories, currency, pushSubs] =
-      await Promise.all([
-        getSubscriptions(userId),
-        getUserSettingsCategories(userId),
-        getCurrency(userId),
-        getUserPushSubscriptions(userId),
-      ])
+    const [subscriptions, currency, userSettings] = await Promise.all([
+      getCachedSubscriptionsData(userId),
+      getCachedCurrencyData(userId),
+      UserSettingsModel.findOne({ userId })
+        .select('pushSubscriptions -_id')
+        .lean<{ pushSubscriptions?: TPushSubscription[] }>(),
+    ])
+    const pushSubs = userSettings?.pushSubscriptions ?? []
     const eligibleSubs = subscriptions.filter((s) => {
       return (
         s.autoRenew === true &&
@@ -76,7 +78,7 @@ export async function GET(req: NextRequest) {
           isSubscription: true,
         })
 
-        await createTransaction(userId, userCategories, formData)
+        await createTransactionForUser(userId, formData)
 
         processed.push(sub._id)
       } catch (err) {

@@ -125,7 +125,6 @@ function TransactionList({
                       >
                         <TransactionItem
                           hasCategoryChanged={hasCategoryChanged}
-                          userCategories={userCategories}
                           currency={currency}
                           {...t}
                         />

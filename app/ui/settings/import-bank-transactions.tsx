@@ -8,17 +8,13 @@ import { haptic } from 'ios-haptics'
 
 import { importBankTransactions } from '@/app/lib/actions'
 import { capitalizeFirstLetter, pluralize } from '@/app/lib/helpers'
-import { TBank, TCategories, TIcon, TUserId } from '@/app/lib/types'
+import { TBank, TIcon, TUserId } from '@/app/lib/types'
 
 type TProps = {
   userId: TUserId
-  userCategories: TCategories[]
 }
 
-export default function ImportBankTransactions({
-  userId,
-  userCategories,
-}: TProps) {
+export default function ImportBankTransactions({ userId }: TProps) {
   const monoRef = useRef<HTMLInputElement>(null)
   const privatRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState<TBank | null>(null)
@@ -54,7 +50,7 @@ export default function ImportBankTransactions({
         : Buffer.from(await file.arrayBuffer()).toString('base64')
 
       const result = await toast.promise(
-        importBankTransactions(userId, userCategories, bank, payload),
+        importBankTransactions(userId, bank, payload),
         {
           loading: 'Importing transactions...',
           success: (res) =>

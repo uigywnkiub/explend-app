@@ -123,7 +123,7 @@ export default function CreateTestTransactions({
             id: toastCreatingId,
           },
         )
-        await createTransaction(userId, userCategories, testTransactions[i])
+        await createTransaction(userId, testTransactions[i])
       }
       toast.dismiss(toastCreatingId)
       haptic.confirm()

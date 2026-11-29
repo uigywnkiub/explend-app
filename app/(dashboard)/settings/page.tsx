@@ -12,7 +12,6 @@ import { NAV_TITLE } from '@/config/constants/navigation'
 import {
   getAiFeaturesEnabled,
   getAuthSession,
-  getCachedUserCategories,
   getCountDocuments,
   getCurrency,
   getForecastMonthsBack,
@@ -20,7 +19,6 @@ import {
   getTransactionLimit,
   signOutAccount,
 } from '../../lib/actions'
-import { getUserCategories } from '../../lib/data'
 import InfoText from '../../ui/info-text'
 import Currency from '../../ui/settings/currency'
 import DeleteAccount from '../../ui/settings/delete-account'
@@ -51,7 +49,6 @@ async function SettingsPageContent() {
     currency,
     userSalaryDay,
     forecastMonthsBack,
-    userCategoriesFromSettings,
     isAiFeaturesEnabled,
   ] = await Promise.all([
     getTransactionLimit(userId),
@@ -59,10 +56,8 @@ async function SettingsPageContent() {
     getCurrency(userId),
     getSalaryDay(userId),
     getForecastMonthsBack(userId),
-    getCachedUserCategories(userId),
     getAiFeaturesEnabled(userId),
   ])
-  const userCategories = getUserCategories(userCategoriesFromSettings)
 
   const content = (
     <div className='mx-auto max-w-3xl'>
@@ -275,10 +270,7 @@ async function SettingsPageContent() {
                 </div>
                 <div className='max-w-md'>
                   <Spacer y={2} />
-                  <ImportBankTransactions
-                    userId={userId}
-                    userCategories={userCategories}
-                  />
+                  <ImportBankTransactions userId={userId} />
                 </div>
               </>
             </SectionItem>

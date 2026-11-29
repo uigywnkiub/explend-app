@@ -264,14 +264,11 @@ export default function Subscriptions({
   ) => {
     try {
       const newSubscription = createFormData(subscriptionData)
-      await toast.promise(
-        createTransaction(userId, userCategories, newSubscription),
-        {
-          loading: 'Processing as transaction...',
-          success: 'Transaction added.',
-          error: 'Failed to add as transaction.',
-        },
-      )
+      await toast.promise(createTransaction(userId, newSubscription), {
+        loading: 'Processing as transaction...',
+        success: 'Transaction added.',
+        error: 'Failed to add as transaction.',
+      })
       resetStates()
     } catch (err) {
       throw err

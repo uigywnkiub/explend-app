@@ -86,11 +86,7 @@ async function HomePageContent(props: {
   const userCategories = getUserCategories(userCategoriesFromSettings)
   const limit = userTransactionLimit || DEFAULT_TRANSACTION_LIMIT
 
-  const createTransactionWithExtraData = createTransaction.bind(
-    null,
-    userId,
-    userCategories,
-  )
+  const createTransactionWithExtraData = createTransaction.bind(null, userId)
 
   const hasTestTransactions = transactions.some((t) => t.isTest)
 
