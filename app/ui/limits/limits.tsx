@@ -379,6 +379,7 @@ function Limits({
             placement='bottom'
           >
             <Button
+              isDisabled={isNoUserLimitsData}
               aria-label={isReordering ? 'Done reordering' : 'Reorder limits'}
               aria-pressed={isReordering}
               onPress={() => {

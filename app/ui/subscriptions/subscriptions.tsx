@@ -461,6 +461,7 @@ export default function Subscriptions({
               <Button
                 onPress={() => {
                   haptic()
+                  resetStates()
                   const predefinedCategory = 'Subscription'
                   if (userCategoriesMap.has(predefinedCategory)) {
                     const categoryName =
@@ -587,29 +588,34 @@ export default function Subscriptions({
                   if (!currSubscription)
                     throw new Error('Cannot find current subscription')
 
-                  const currCategoryWithoutEmoji = getCategoryWithoutEmoji(
-                    currSubscription.category,
-                  )
+                  if (
+                    key === DROPDOWN_KEY.EDIT ||
+                    key === DROPDOWN_KEY.DELETE
+                  ) {
+                    const currCategoryWithoutEmoji = getCategoryWithoutEmoji(
+                      currSubscription.category,
+                    )
 
-                  setCategory(
-                    new Set(
-                      changedCategoryNames.includes(currCategoryWithoutEmoji)
-                        ? []
-                        : [currCategoryWithoutEmoji],
-                    ),
-                  )
-                  setDescription(currSubscription.description)
-                  setAmount(currSubscription.amount)
-                  setSubscriptionId(currSubscription._id)
-                  setNote(currSubscription.note || '')
-                  setAutoRenew(currSubscription.autoRenew || false)
-                  setRenewDay(currSubscription.renewDay || 1)
-                  setTempCategoryName(currCategoryWithoutEmoji)
-                  setTempDescription(currSubscription.description)
-                  setTempAmount(currSubscription.amount)
-                  setTempNote(currSubscription.note || '')
-                  setTempAutoRenew(currSubscription.autoRenew || false)
-                  setTempRenewDay(currSubscription.renewDay || 1)
+                    setCategory(
+                      new Set(
+                        changedCategoryNames.includes(currCategoryWithoutEmoji)
+                          ? []
+                          : [currCategoryWithoutEmoji],
+                      ),
+                    )
+                    setDescription(currSubscription.description)
+                    setAmount(currSubscription.amount)
+                    setSubscriptionId(currSubscription._id)
+                    setNote(currSubscription.note || '')
+                    setAutoRenew(currSubscription.autoRenew || false)
+                    setRenewDay(currSubscription.renewDay || 1)
+                    setTempCategoryName(currCategoryWithoutEmoji)
+                    setTempDescription(currSubscription.description)
+                    setTempAmount(currSubscription.amount)
+                    setTempNote(currSubscription.note || '')
+                    setTempAutoRenew(currSubscription.autoRenew || false)
+                    setTempRenewDay(currSubscription.renewDay || 1)
+                  }
 
                   if (key === DROPDOWN_KEY.ADD) {
                     onAddAsTransaction({
