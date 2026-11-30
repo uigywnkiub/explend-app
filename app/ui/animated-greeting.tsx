@@ -10,9 +10,10 @@ export default function AnimatedGreeting({ message }: TProps) {
   const [isWaving, setIsWaving] = useState(false)
 
   useEffect(() => {
+    let waveEnd: ReturnType<typeof setTimeout> | undefined
     const initialWave = setTimeout(() => {
       setIsWaving(true)
-      setTimeout(() => setIsWaving(false), 600)
+      waveEnd = setTimeout(() => setIsWaving(false), 600)
     }, 500)
 
     // Wave every 3 seconds
@@ -23,6 +24,7 @@ export default function AnimatedGreeting({ message }: TProps) {
 
     return () => {
       clearTimeout(initialWave)
+      if (waveEnd) clearTimeout(waveEnd)
       // clearInterval(interval)
     }
   }, [])
