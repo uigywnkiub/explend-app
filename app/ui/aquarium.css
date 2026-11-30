@@ -144,18 +144,18 @@
   position: absolute;
   inset: -40% -20%;
   content: '';
-  opacity: 0.25;
+  opacity: 0.1;
   background: repeating-conic-gradient(
     from 20deg at 50% 0%,
     transparent 0deg 8deg,
-    rgb(206 249 255 / 15%) 9deg 10deg,
+    rgb(206 249 255 / 7%) 9deg 10deg,
     transparent 11deg 18deg
   );
   animation: aquarium-rays 18s ease-in-out infinite alternate;
 }
 
 .aquarium::after {
-  opacity: 0.1;
+  opacity: 0.04;
   filter: blur(14px);
   animation-duration: 27s;
   animation-direction: alternate-reverse;
@@ -209,19 +209,19 @@
 .aquarium--noon .aquarium__light {
   background: radial-gradient(
     ellipse at 50% 0%,
-    rgb(225 255 255 / 72%),
+    rgb(225 255 255 / 38%),
     transparent 64%
   );
-  opacity: 1;
+  opacity: 0.72;
 }
 
 .aquarium--sunset .aquarium__light {
   background: radial-gradient(
     ellipse at 78% 0%,
-    rgb(255 191 116 / 58%),
+    rgb(255 191 116 / 32%),
     transparent 64%
   );
-  opacity: 0.8;
+  opacity: 0.58;
 }
 
 .aquarium--twilight .aquarium__light,
@@ -239,20 +239,21 @@
   top: 12%;
   right: 9%;
   display: none;
+  visibility: hidden;
   width: 28px;
   height: 28px;
   border-radius: 50%;
 }
 
 .aquarium--sunset .aquarium__celestial {
-  display: block;
+  display: none;
   background: rgb(255 178 91 / 82%);
   box-shadow: 0 0 18px rgb(255 164 84 / 55%);
 }
 
 .aquarium--twilight .aquarium__celestial,
 .aquarium--night .aquarium__celestial {
-  display: block;
+  display: none;
   background: rgb(210 225 239 / 78%);
   box-shadow: 0 0 14px rgb(190 216 237 / 28%);
 }
@@ -515,20 +516,20 @@
   right: 3%;
   bottom: -18%;
   display: none;
-  width: 34%;
+  width: 24%;
   height: 92%;
   clip-path: polygon(35% 0, 63% 0, 100% 100%, 0 100%);
   background:
     repeating-linear-gradient(
       156deg,
       transparent 0 12px,
-      rgb(255 201 125 / 10%) 13px 16px,
+      rgb(255 201 125 / 6%) 13px 16px,
       transparent 17px 27px
     ),
     linear-gradient(
       180deg,
-      rgb(255 194 112 / 18%),
-      rgb(255 181 92 / 8%) 55%,
+      rgb(255 194 112 / 10%),
+      rgb(255 181 92 / 4%) 55%,
       transparent
     );
   filter: blur(4px);
@@ -547,13 +548,13 @@
   right: 7%;
   bottom: 12%;
   display: none;
-  width: 28%;
+  width: 20%;
   height: 7px;
   border-radius: 50%;
   background: radial-gradient(
     ellipse,
-    rgb(255 210 139 / 58%),
-    rgb(255 177 94 / 18%) 45%,
+    rgb(255 210 139 / 38%),
+    rgb(255 177 94 / 10%) 45%,
     transparent 72%
   );
   filter: blur(2px);
