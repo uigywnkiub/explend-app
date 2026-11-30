@@ -49,7 +49,7 @@ export const subscriptionsSchema = new Schema<TSubscriptions>(
     amount: { type: String, required: true },
     note: { type: String, default: '' },
     autoRenew: { type: Boolean, default: false },
-    renewDay: { type: Number, default: null, min: 1, max: 28 },
+    renewDay: { type: Number, default: null, min: 1, max: 31 },
     isPaused: { type: Boolean, default: false },
     pausedAt: { type: String, default: null },
   },

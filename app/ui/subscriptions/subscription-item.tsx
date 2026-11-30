@@ -105,17 +105,22 @@ function SubscriptionItem({
     if (!autoRenew || !renewDay) return null
 
     const today = new Date()
-    const renewalDate = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      renewDay,
-    )
+    const getRenewalDate = (year: number, month: number) => {
+      const lastDayOfMonth = new Date(year, month + 1, 0).getDate()
+
+      return new Date(year, month, Math.min(renewDay, lastDayOfMonth))
+    }
+
+    let renewalDate = getRenewalDate(today.getFullYear(), today.getMonth())
 
     if (
       renewalDate <
       new Date(today.getFullYear(), today.getMonth(), today.getDate())
     ) {
-      renewalDate.setMonth(renewalDate.getMonth() + 1)
+      renewalDate = getRenewalDate(
+        today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear(),
+        (today.getMonth() + 1) % 12,
+      )
     }
 
     return new Intl.DateTimeFormat('en', {
@@ -306,6 +311,7 @@ function SubscriptionItem({
               <DropdownSection title='Actions' showDivider>
                 <DropdownItem
                   key={DROPDOWN_KEY.ADD}
+                  isDisabled={isAddedSubscriptionInThisMonth}
                   startContent={
                     <HoverableElement
                       uKey={DROPDOWN_KEY.ADD}
@@ -316,9 +322,7 @@ function SubscriptionItem({
                   description='Add subscription as transaction'
                   classNames={{ description: 'text-default-500' }}
                 >
-                  Add{' '}
-                  {isAddedSubscriptionInThisMonth &&
-                    `(${addedSubscriptionStr})`}
+                  Add
                 </DropdownItem>
                 <DropdownItem
                   key={DROPDOWN_KEY.EDIT}

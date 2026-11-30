@@ -34,7 +34,13 @@ export async function GET(req: NextRequest) {
 
   await dbConnect()
 
-  const todayDay = new Date().getDate()
+  const today = new Date()
+  const todayDay = today.getDate()
+  const lastDayOfMonth = new Date(
+    today.getFullYear(),
+    today.getMonth() + 1,
+    0,
+  ).getDate()
 
   const userIds = await UserSettingsModel.distinct('userId', {
     'subscriptions.autoRenew': true,
@@ -61,10 +67,13 @@ export async function GET(req: NextRequest) {
     ])
     const pushSubs = userSettings?.pushSubscriptions ?? []
     const eligibleSubs = subscriptions.filter((s) => {
+      const renewDay = Number(s.renewDay)
+      const effectiveRenewDay = Math.min(renewDay, lastDayOfMonth)
+
       return (
         s.autoRenew === true &&
         s.isPaused !== true &&
-        Number(s.renewDay) === todayDay
+        effectiveRenewDay === todayDay
       )
     })
 

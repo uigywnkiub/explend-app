@@ -1087,6 +1087,18 @@ export async function addSubscription(
   if (!subscriptions) {
     throw new Error('Subscriptions are required.')
   }
+  if (
+    subscriptions.some(
+      (subscription) =>
+        subscription.renewDay !== undefined &&
+        subscription.renewDay !== null &&
+        (!Number.isInteger(subscription.renewDay) ||
+          subscription.renewDay < 1 ||
+          subscription.renewDay > 31),
+    )
+  ) {
+    throw new Error('Renewal day must be between 1 and 31.')
+  }
   try {
     await dbConnect()
     await UserSettingsModel.updateOne(
@@ -1157,6 +1169,13 @@ export async function editSubscription(
   }
   if (!amount) {
     throw new Error('Amount is required to edit subscription.')
+  }
+  if (
+    renewDay !== undefined &&
+    renewDay !== null &&
+    (!Number.isInteger(renewDay) || renewDay < 1 || renewDay > 31)
+  ) {
+    throw new Error('Renewal day must be between 1 and 31.')
   }
   try {
     await dbConnect()

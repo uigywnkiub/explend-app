@@ -16,7 +16,7 @@ import { TSubscriptions } from '@/app/lib/types'
 import { HoverableElement } from '../hoverables'
 import InfoText from '../info-text'
 
-const RENEW_DAYS = Array.from({ length: 28 }, (_, i) => {
+const RENEW_DAYS = Array.from({ length: 31 }, (_, i) => {
   const day = (i + 1).toString()
 
   return {
