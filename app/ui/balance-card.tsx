@@ -141,6 +141,20 @@ function AquariumEffect({
       aria-hidden='true'
     >
       <div className='aquarium__light' />
+      <div className='aquarium__light-shafts'>
+        {Array.from({ length: 4 }, (_, index) => (
+          <i
+            key={index}
+            style={
+              {
+                left: `${13 + index * 23}%`,
+                '--shaft-delay': `${-index * 5.5}s`,
+                '--shaft-tilt': `${-7 + index * 4}deg`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
       <div className='aquarium__cloud-shadow' />
       <div className='aquarium__waterline' />
       <div className='aquarium__celestial' />
@@ -540,7 +554,9 @@ function AquariumEffect({
                 '--fish-shadow-scale': `${0.65 + item.size * 0.42}`,
               } as React.CSSProperties
             }
-          />
+          >
+            <i className='aquarium__fish-fin' />
+          </span>
         </span>
       ))}
       {Array.from({ length: expanded ? 7 : 5 }, (_, index) => (
@@ -556,6 +572,7 @@ function AquariumEffect({
           }
         />
       ))}
+      <div className='aquarium__glass' />
     </div>
   )
 }
