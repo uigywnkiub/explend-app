@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import toast from 'react-hot-toast'
 import { PiBellFill } from 'react-icons/pi'
 
 import {
@@ -31,19 +30,8 @@ export default function PushPermission() {
 
     if (Notification.permission === 'default') {
       onOpen()
-    } else if (Notification.permission === 'denied') {
-      toast.error('Notifications are blocked in your browser settings.', {
-        id: 'push-notifications-blocked',
-      })
     } else if (Notification.permission === 'granted') {
-      void registerPushSubscription().catch((error: unknown) => {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : 'Could not sync push subscription.',
-          { id: 'push-subscription-sync-error' },
-        )
-      })
+      void registerPushSubscription().catch(() => undefined)
     }
   }, [onOpen])
 
@@ -54,20 +42,11 @@ export default function PushPermission() {
       await registerPushSubscription({ requestPermission: true })
       if (Notification.permission === 'granted') {
         haptic.confirm()
-        toast.success('Push notifications enabled on this device.')
       } else {
         haptic.error()
-        toast.error(
-          'Allow notifications in your browser settings to enable push.',
-        )
       }
-    } catch (error) {
+    } catch {
       haptic.error()
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Could not enable push notifications.',
-      )
     }
   }
 
