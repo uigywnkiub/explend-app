@@ -27,14 +27,14 @@ type TProps = {
 
 export default function Search({ hasSearchedTransactionsByQuery }: TProps) {
   const searchParams = useSearchParams()
+  const currentQuery = searchParams.get(SEARCH_PARAM.QUERY)?.toString() || ''
   const pathname = usePathname()
   const router = useRouter()
-  const [searchTerm, setSearchTerm] = useState(
-    searchParams.get(SEARCH_PARAM.QUERY)?.toString() || '',
-  )
+  const [searchTerm, setSearchTerm] = useState(currentQuery)
   const [isExpanded, setIsExpanded] = useState(Boolean(searchTerm))
   const isInitialRender = useRef(true)
   const isInitialExpanded = useRef(Boolean(searchTerm))
+  const isSearchPending = searchTerm.trim() !== currentQuery
 
   const onSearchChange = (term: string) => {
     const params = new URLSearchParams(searchParams)
@@ -113,7 +113,11 @@ export default function Search({ hasSearchedTransactionsByQuery }: TProps) {
         >
           <Input
             size='lg'
-            color={hasSearchedTransactionsByQuery ? 'primary' : 'danger'}
+            color={
+              !currentQuery || isSearchPending || hasSearchedTransactionsByQuery
+                ? 'primary'
+                : 'danger'
+            }
             startContent={
               <Button isIconOnly className='bg-transparent'>
                 <HoverableElement

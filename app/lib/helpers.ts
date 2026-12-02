@@ -31,7 +31,11 @@ import {
   DEFAULT_PAGINATION_PAGE_NUMBER,
   SEARCH_PARAM,
 } from '@/config/constants/navigation'
-import { AI_RETRY_DELAY_REGEXP } from '@/config/constants/regexp'
+import {
+  AI_RETRY_DELAY_REGEXP,
+  TRANSACTION_AMOUNT_COMPARISON_REGEXP,
+  TRANSACTION_AMOUNT_RANGE_REGEXP,
+} from '@/config/constants/regexp'
 import { ROUTE } from '@/config/constants/routes'
 
 import { getCategoryItemNameAI } from './actions'
@@ -148,6 +152,48 @@ export const formatDate = (dateStr: Date, withoutDay: boolean = false) => {
   }
 
   return withoutDay ? format(date, 'MMMM d') : format(date, 'EEEE, MMMM d')
+}
+
+export const matchesTransactionSearch = (
+  transaction: TTransaction,
+  query: string,
+) => {
+  const normalizedQuery = query.trim()
+  const queryLower = toLowerCase(normalizedQuery)
+
+  // Matches one or more chained comparisons, e.g. ">1000", "<5000", ">1000<5000", ">=1000<=5000".
+  if (TRANSACTION_AMOUNT_RANGE_REGEXP.test(normalizedQuery)) {
+    const comparisons = [
+      ...normalizedQuery.matchAll(TRANSACTION_AMOUNT_COMPARISON_REGEXP),
+    ]
+    const amount = Number(transaction.amount)
+
+    return comparisons.every(([, operator, amountString]) => {
+      const comparisonAmount = parseFloat(amountString)
+
+      switch (operator) {
+        case '>':
+          return amount > comparisonAmount
+        case '>=':
+          return amount >= comparisonAmount
+        case '<':
+          return amount < comparisonAmount
+        case '<=':
+          return amount <= comparisonAmount
+        default:
+          return true
+      }
+    })
+  }
+
+  return (
+    toLowerCase(transaction.description).includes(queryLower) ||
+    toLowerCase(transaction.amount).includes(queryLower) ||
+    toLowerCase(getCategoryWithoutEmoji(transaction.category)).includes(
+      queryLower,
+    ) ||
+    toLowerCase(formatDate(transaction.createdAt)).includes(queryLower)
+  )
 }
 
 export const formatTime = (dateStr: Date): string => {

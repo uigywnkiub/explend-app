@@ -18,12 +18,7 @@ import {
   getCachedUserCategories,
 } from '../lib/actions'
 import { getUserCategories } from '../lib/data'
-import {
-  formatDate,
-  getCategoryWithoutEmoji,
-  pluralize,
-  toLowerCase,
-} from '../lib/helpers'
+import { formatDate, matchesTransactionSearch, pluralize } from '../lib/helpers'
 import type {
   TGroupedTransactions,
   TTotalsTransaction,
@@ -58,15 +53,14 @@ async function HomePageContent(props: {
   const query = searchParams?.[SEARCH_PARAM.QUERY] || ''
   const page = Number(searchParams?.[SEARCH_PARAM.PAGE]) || 1
   const balancePromise = getCachedBalance(userId)
-  const userTransactionLimitPromise = query
-    ? Promise.resolve(Infinity)
-    : getCachedTransactionLimit(userId)
+  const userTransactionLimitPromise = getCachedTransactionLimit(userId)
   const transactionsPromise = userTransactionLimitPromise.then(
     (userTransactionLimit) => {
-      const limit = userTransactionLimit || DEFAULT_TRANSACTION_LIMIT
-      const offset = (page - 1) * limit
+      const transactionLimit = userTransactionLimit || DEFAULT_TRANSACTION_LIMIT
+      const fetchLimit = query ? Infinity : transactionLimit
+      const offset = query ? 0 : (page - 1) * transactionLimit
 
-      return getCachedTransactions(userId, offset, limit, Boolean(query))
+      return getCachedTransactions(userId, offset, fetchLimit, Boolean(query))
     },
   )
   const [
@@ -90,44 +84,21 @@ async function HomePageContent(props: {
 
   const hasTestTransactions = transactions.some((t) => t.isTest)
 
-  const searchedTransactionsByQuery = transactions.filter((t) => {
-    const queryTrimmed = query.trim()
-    const queryLower = toLowerCase(queryTrimmed)
+  const allSearchedTransactionsByQuery = query
+    ? transactions.filter((transaction) =>
+        matchesTransactionSearch(transaction, query),
+      )
+    : []
 
-    // Matches one or more chained comparisons, e.g. ">1000", "<5000", ">1000<5000", ">=1000<=5000".
-    const isRangeQuery = /^([<>]=?\d+(\.\d+)?)+$/.test(queryTrimmed)
-
-    if (isRangeQuery) {
-      const comparisons = [...queryTrimmed.matchAll(/([<>]=?)(\d+(?:\.\d+)?)/g)]
-      const txAmount = Number(t.amount)
-
-      return comparisons.every(([, operator, amountStr]) => {
-        const amount = parseFloat(amountStr)
-        switch (operator) {
-          case '>':
-            return txAmount > amount
-          case '>=':
-            return txAmount >= amount
-          case '<':
-            return txAmount < amount
-          case '<=':
-            return txAmount <= amount
-          default:
-            return true
-        }
-      })
-    }
-
-    return (
-      toLowerCase(t.description).includes(queryLower) ||
-      toLowerCase(t.amount).includes(queryLower) ||
-      toLowerCase(getCategoryWithoutEmoji(t.category)).includes(queryLower) ||
-      toLowerCase(formatDate(t.createdAt)).includes(queryLower)
-    )
-  })
-
-  const hasSearchedTransactionsByQuery = searchedTransactionsByQuery.length > 0
-  const countSearchedTransactionsByQuery = searchedTransactionsByQuery.length
+  const hasSearchedTransactionsByQuery =
+    allSearchedTransactionsByQuery.length > 0
+  const searchedTransactionsByQuery = allSearchedTransactionsByQuery.slice(
+    (page - 1) * limit,
+    page * limit,
+  )
+  const searchedTotalPages = Math.ceil(
+    allSearchedTransactionsByQuery.length / limit,
+  )
 
   const groupedTransactionsByDate: TGroupedTransactions = (
     query ? searchedTransactionsByQuery : transactions
@@ -192,30 +163,25 @@ async function HomePageContent(props: {
                 hasSearchedTransactionsByQuery={hasSearchedTransactionsByQuery}
               />
               <div className='my-2 pt-4 text-sm'>
-                {!hasSearchedTransactionsByQuery ? (
-                  <NoTransactionsPlug />
+                {query ? (
+                  <p className='hover:text-foreground inline hover:cursor-none'>
+                    {allSearchedTransactionsByQuery.length === 0
+                      ? 'No Transactions Found'
+                      : `Found ${pluralize(
+                          allSearchedTransactionsByQuery.length,
+                          'Transaction',
+                          'Transactions',
+                        )}`}
+                  </p>
                 ) : (
-                  <>
-                    {!query ? (
-                      <p className='hover:text-foreground inline hover:cursor-none'>
-                        Last{' '}
-                        {pluralize(
-                          transactions.length,
-                          'Transaction',
-                          'Transactions',
-                        )}
-                      </p>
-                    ) : (
-                      <p className='hover:text-foreground inline hover:cursor-none'>
-                        Found {countSearchedTransactionsByQuery}{' '}
-                        {pluralize(
-                          countSearchedTransactionsByQuery,
-                          'Transaction',
-                          'Transactions',
-                        )}
-                      </p>
+                  <p className='hover:text-foreground inline hover:cursor-none'>
+                    Last{' '}
+                    {pluralize(
+                      transactions.length,
+                      'Transaction',
+                      'Transactions',
                     )}
-                  </>
+                  </p>
                 )}
               </div>
             </>
@@ -238,8 +204,22 @@ async function HomePageContent(props: {
         currency={currency}
         userCategories={userCategories}
       />
+      {query && hasSearchedTransactionsByQuery && (
+        <SearchedTransactions
+          currency={currency}
+          searchedTransactionsByQuery={allSearchedTransactionsByQuery}
+        />
+      )}
       <div className='mx-auto mt-4'>
-        {!query ? (
+        {query ? (
+          allSearchedTransactionsByQuery.length > 0 && (
+            <PaginationList
+              totalPages={searchedTotalPages}
+              totalEntries={allSearchedTransactionsByQuery.length}
+              limit={limit}
+            />
+          )
+        ) : (
           <>
             {totalEntries > 0 && (
               <PaginationList
@@ -254,13 +234,6 @@ async function HomePageContent(props: {
               </div>
             )}
           </>
-        ) : (
-          hasSearchedTransactionsByQuery && (
-            <SearchedTransactions
-              currency={currency}
-              searchedTransactionsByQuery={searchedTransactionsByQuery}
-            />
-          )
         )}
       </div>
     </div>
