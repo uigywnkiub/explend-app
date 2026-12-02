@@ -19,6 +19,9 @@ export const enum NAV_TITLE {
 export const enum SEARCH_PARAM {
   QUERY = 'query',
   PAGE = 'page',
+  PERIOD = 'period',
+  FROM = 'from',
+  TO = 'to',
 }
 
 export const DEFAULT_PAGINATION_PAGE_NUMBER: string = '1'

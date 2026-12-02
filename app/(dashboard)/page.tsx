@@ -45,22 +45,37 @@ async function HomePageContent(props: {
   searchParams?: Promise<{
     [SEARCH_PARAM.QUERY]?: string
     [SEARCH_PARAM.PAGE]?: string
+    [SEARCH_PARAM.PERIOD]?: string
+    [SEARCH_PARAM.FROM]?: string
+    [SEARCH_PARAM.TO]?: string
   }>
 }) {
   const searchParams = await props.searchParams
   const session = await getAuthSession()
   const userId = session?.user?.email
   const query = searchParams?.[SEARCH_PARAM.QUERY] || ''
+  const fromParam = searchParams?.[SEARCH_PARAM.FROM]
+  const toParam = searchParams?.[SEARCH_PARAM.TO]
+  const fromDate = fromParam ? new Date(fromParam) : null
+  const toDate = toParam ? new Date(toParam) : null
+  const hasValidDateRange = Boolean(
+    fromDate &&
+    toDate &&
+    !Number.isNaN(fromDate.getTime()) &&
+    !Number.isNaN(toDate.getTime()) &&
+    toDate > fromDate,
+  )
+  const hasActiveFilters = Boolean(query || hasValidDateRange)
   const page = Number(searchParams?.[SEARCH_PARAM.PAGE]) || 1
   const balancePromise = getCachedBalance(userId)
   const userTransactionLimitPromise = getCachedTransactionLimit(userId)
   const transactionsPromise = userTransactionLimitPromise.then(
     (userTransactionLimit) => {
       const transactionLimit = userTransactionLimit || DEFAULT_TRANSACTION_LIMIT
-      const fetchLimit = query ? Infinity : transactionLimit
-      const offset = query ? 0 : (page - 1) * transactionLimit
+      const fetchLimit = hasActiveFilters ? Infinity : transactionLimit
+      const offset = hasActiveFilters ? 0 : (page - 1) * transactionLimit
 
-      return getCachedTransactions(userId, offset, fetchLimit, Boolean(query))
+      return getCachedTransactions(userId, offset, fetchLimit, hasActiveFilters)
     },
   )
   const [
@@ -84,14 +99,20 @@ async function HomePageContent(props: {
 
   const hasTestTransactions = transactions.some((t) => t.isTest)
 
-  const allSearchedTransactionsByQuery = query
-    ? transactions.filter((transaction) =>
-        matchesTransactionSearch(transaction, query),
-      )
+  const allSearchedTransactionsByQuery = hasActiveFilters
+    ? transactions.filter((transaction) => {
+        if (query && !matchesTransactionSearch(transaction, query)) return false
+        if (!hasValidDateRange || !fromDate || !toDate) return true
+
+        const createdAt = new Date(transaction.createdAt)
+
+        return createdAt >= fromDate && createdAt < toDate
+      })
     : []
 
-  const hasSearchedTransactionsByQuery =
-    allSearchedTransactionsByQuery.length > 0
+  const hasSearchedTransactionsByQuery = Boolean(
+    query && allSearchedTransactionsByQuery.length > 0,
+  )
   const searchedTransactionsByQuery = allSearchedTransactionsByQuery.slice(
     (page - 1) * limit,
     page * limit,
@@ -101,7 +122,7 @@ async function HomePageContent(props: {
   )
 
   const groupedTransactionsByDate: TGroupedTransactions = (
-    query ? searchedTransactionsByQuery : transactions
+    hasActiveFilters ? searchedTransactionsByQuery : transactions
   )?.reduce((acc: Record<string, TTransaction[]>, t: TTransaction) => {
     const date = formatDate(t.createdAt)
     if (!acc[date]) {
@@ -163,7 +184,7 @@ async function HomePageContent(props: {
                 hasSearchedTransactionsByQuery={hasSearchedTransactionsByQuery}
               />
               <div className='my-2 pt-4 text-sm'>
-                {query ? (
+                {hasActiveFilters ? (
                   <p className='hover:text-foreground inline hover:cursor-none'>
                     {allSearchedTransactionsByQuery.length === 0
                       ? 'No Transactions Found'
@@ -204,14 +225,14 @@ async function HomePageContent(props: {
         currency={currency}
         userCategories={userCategories}
       />
-      {query && hasSearchedTransactionsByQuery && (
+      {hasActiveFilters && allSearchedTransactionsByQuery.length > 0 && (
         <SearchedTransactions
           currency={currency}
           searchedTransactionsByQuery={allSearchedTransactionsByQuery}
         />
       )}
       <div className='mx-auto mt-4'>
-        {query ? (
+        {hasActiveFilters ? (
           allSearchedTransactionsByQuery.length > 0 && (
             <PaginationList
               totalPages={searchedTotalPages}
