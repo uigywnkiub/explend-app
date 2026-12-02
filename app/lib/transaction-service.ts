@@ -22,7 +22,8 @@ import type { TTransaction, TUserId } from './types'
 export async function createTransactionForUser(
   userId: TUserId,
   formData: FormData,
-): Promise<void> {
+  idempotencyKey?: string,
+): Promise<boolean> {
   if (!userId) throw new Error('User ID is required to create a transaction.')
 
   const userCategories = await getCachedUserCategoriesData(userId)
@@ -37,7 +38,7 @@ export async function createTransactionForUser(
     TTransaction,
     'createdAt' | 'updatedAt' | 'isEdited'
   > = {
-    id: crypto.randomUUID(),
+    id: idempotencyKey ?? crypto.randomUUID(),
     userId,
     description: capitalizeFirstLetter(formValues.description).trim(),
     amount: formValues.amount,
@@ -71,8 +72,19 @@ export async function createTransactionForUser(
     revalidatePath(ROUTE.HOME)
   } catch (err) {
     await session.abortTransaction()
+    if (
+      idempotencyKey &&
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      err.code === 11000
+    ) {
+      return false
+    }
     throw err
   } finally {
     session.endSession()
   }
+
+  return true
 }

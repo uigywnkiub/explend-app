@@ -17,11 +17,15 @@ import type { TPushSubscription, TTransaction } from '@/app/lib/types'
 
 export const maxDuration = 60 // Secs.
 
-setVapidDetails(
-  `mailto:${process.env.RESEND_EMAIL}`,
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY,
-)
+const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
+const vapidSubject = process.env.RESEND_EMAIL
+  ? `mailto:${process.env.RESEND_EMAIL}`
+  : undefined
+
+if (vapidPublicKey && vapidPrivateKey && vapidSubject) {
+  setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+}
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
@@ -30,6 +34,13 @@ export async function GET(req: NextRequest) {
     authHeader !== `Bearer ${process.env.CRON_SECRET}`
   ) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
+    return NextResponse.json(
+      { error: 'Push notifications are not configured.' },
+      { status: 500 },
+    )
   }
 
   await dbConnect()
@@ -65,7 +76,14 @@ export async function GET(req: NextRequest) {
         .select('pushSubscriptions -_id')
         .lean<{ pushSubscriptions?: TPushSubscription[] }>(),
     ])
-    const pushSubs = userSettings?.pushSubscriptions ?? []
+    const pushSubs = [
+      ...new Map(
+        (userSettings?.pushSubscriptions ?? []).map((pushSub) => [
+          pushSub.endpoint,
+          pushSub,
+        ]),
+      ).values(),
+    ]
     const eligibleSubs = subscriptions.filter((s) => {
       const renewDay = Number(s.renewDay)
       const effectiveRenewDay = Math.min(renewDay, lastDayOfMonth)
@@ -87,9 +105,13 @@ export async function GET(req: NextRequest) {
           isSubscription: true,
         })
 
-        await createTransactionForUser(userId, formData)
+        const created = await createTransactionForUser(
+          userId,
+          formData,
+          `auto-renew:${sub._id}:${today.getFullYear()}-${today.getMonth() + 1}`,
+        )
 
-        processed.push(sub._id)
+        if (created) processed.push(sub._id)
       } catch (err) {
         let msg = 'unknown error'
         if (err instanceof Error) {
@@ -120,6 +142,7 @@ export async function GET(req: NextRequest) {
                   url: ROUTE.SUBSCRIPTIONS,
                 }),
               )
+              notified = true
             } catch (err) {
               if (
                 typeof err === 'object' &&
@@ -141,8 +164,6 @@ export async function GET(req: NextRequest) {
             }
           }
         }
-
-        notified = true
       }
     }
 

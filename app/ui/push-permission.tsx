@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import toast from 'react-hot-toast'
 import { PiBellFill } from 'react-icons/pi'
 
 import {
@@ -20,28 +21,58 @@ export default function PushPermission() {
   const { isOpen, onOpen, onOpenChange } = useDisclosure()
 
   useEffect(() => {
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) return
+    if (
+      !('Notification' in window) ||
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window)
+    ) {
+      return
+    }
 
     if (Notification.permission === 'default') {
       onOpen()
+    } else if (Notification.permission === 'denied') {
+      toast.error('Notifications are blocked in your browser settings.', {
+        id: 'push-notifications-blocked',
+      })
     } else if (Notification.permission === 'granted') {
-      void registerPushSubscription()
+      void registerPushSubscription().catch((error: unknown) => {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : 'Could not sync push subscription.',
+          { id: 'push-subscription-sync-error' },
+        )
+      })
     }
   }, [onOpen])
 
   const onEnable = async (onClose: () => void) => {
     haptic()
     onClose()
-    await registerPushSubscription()
-  }
-
-  const onLater = (onClose: () => void) => {
-    haptic()
-    onClose()
+    try {
+      await registerPushSubscription({ requestPermission: true })
+      if (Notification.permission === 'granted') {
+        haptic.confirm()
+        toast.success('Push notifications enabled on this device.')
+      } else {
+        haptic.error()
+        toast.error(
+          'Allow notifications in your browser settings to enable push.',
+        )
+      }
+    } catch (error) {
+      haptic.error()
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Could not enable push notifications.',
+      )
+    }
   }
 
   return (
-    <Modal isOpen={isOpen} onOpenChange={onOpenChange} isDismissable={false}>
+    <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
       <ModalContent>
         {(onClose) => (
           <>
@@ -50,17 +81,11 @@ export default function PushPermission() {
               <span>Push Notifications</span>
             </ModalHeader>
             <ModalBody>
-              <p>
-                Enable notifications to get alerted when your subscriptions are
-                automatically renewed.
-              </p>
+              <p>Stay informed with timely notifications.</p>
             </ModalBody>
             <ModalFooter>
-              <Button variant='light' onPress={() => onLater(onClose)}>
-                Later
-              </Button>
               <Button color='primary' onPress={() => onEnable(onClose)}>
-                Enable
+                Review
               </Button>
             </ModalFooter>
           </>

@@ -11,25 +11,52 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const subscription = await req.json()
-  if (!subscription?.endpoint) {
+  const payload = await req.json()
+  const endpoint =
+    typeof payload?.endpoint === 'string' ? payload.endpoint.trim() : ''
+  const p256dh = payload?.keys?.p256dh
+  const authKey = payload?.keys?.auth
+  let endpointUrl: URL
+
+  try {
+    endpointUrl = new URL(endpoint)
+  } catch {
     return NextResponse.json({ error: 'Invalid subscription' }, { status: 400 })
+  }
+
+  if (
+    endpointUrl.protocol !== 'https:' ||
+    typeof p256dh !== 'string' ||
+    typeof authKey !== 'string'
+  ) {
+    return NextResponse.json({ error: 'Invalid subscription' }, { status: 400 })
+  }
+
+  const subscription = {
+    endpoint,
+    expirationTime:
+      typeof payload.expirationTime === 'number'
+        ? payload.expirationTime
+        : null,
+    keys: { p256dh, auth: authKey },
   }
 
   await dbConnect()
 
-  const existsInSettings = await UserSettingsModel.findOne({
-    userId: session.user.email,
-    'pushSubscriptions.endpoint': subscription.endpoint,
-  })
-
-  if (!existsInSettings) {
-    await UserSettingsModel.updateOne(
-      { userId: session.user.email },
-      { $push: { pushSubscriptions: subscription } },
-      { upsert: true, setDefaultsOnInsert: false },
-    )
-  }
+  const userId = session.user.email
+  await UserSettingsModel.updateMany(
+    { userId: { $ne: userId }, 'pushSubscriptions.endpoint': endpoint },
+    { $pull: { pushSubscriptions: { endpoint } } },
+  )
+  await UserSettingsModel.updateOne(
+    { userId },
+    { $pull: { pushSubscriptions: { endpoint } } },
+  )
+  await UserSettingsModel.updateOne(
+    { userId },
+    { $addToSet: { pushSubscriptions: subscription } },
+    { upsert: true, setDefaultsOnInsert: false },
+  )
 
   return NextResponse.json({ ok: true })
 }

@@ -6,36 +6,43 @@ function urlBase64ToUint8Array(base64String: string) {
   return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)))
 }
 
-export async function registerPushSubscription() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return
-
-  const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return
-
-  const reg = await navigator.serviceWorker.ready
-
-  const existing = await reg.pushManager.getSubscription()
-
-  if (existing) {
-    await fetch('/api/push/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(existing),
-    })
-
-    return
+export async function registerPushSubscription({
+  requestPermission = false,
+}: { requestPermission?: boolean } = {}) {
+  if (!('Notification' in window)) {
+    throw new Error('This browser does not support notifications.')
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    throw new Error('This browser does not support push notifications.')
   }
 
-  const subscription = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(
-      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-    ),
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+  if (!publicKey) throw new Error('Push notifications are not configured.')
+
+  let permission = Notification.permission
+  if (permission === 'default' && requestPermission) {
+    permission = await Notification.requestPermission()
+  }
+  if (permission !== 'granted') return
+
+  const registration = await navigator.serviceWorker.ready
+  const existing = await registration.pushManager.getSubscription()
+  const subscription =
+    existing ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    }))
+
+  const response = await fetch('/api/push/subscribe', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(subscription.toJSON()),
   })
 
-  await fetch('/api/push/subscribe', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(subscription),
-  })
+  if (!response.ok) {
+    if (!existing) await subscription.unsubscribe()
+    throw new Error('Could not save this device for push notifications.')
+  }
 }
