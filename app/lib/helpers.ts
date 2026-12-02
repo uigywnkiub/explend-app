@@ -746,8 +746,19 @@ export const getAIErrorMessage = (
   fallbackMessage: string,
 ): string => {
   const errorMessage = err instanceof Error ? err.message : String(err)
+  const statusCode =
+    typeof err === 'object' && err !== null && 'status' in err
+      ? err.status
+      : undefined
+  const isTemporarilyUnavailable =
+    statusCode === 503 ||
+    /\b503\b|service unavailable|high demand/i.test(errorMessage)
   const isRateLimited =
     errorMessage.includes('429') || errorMessage.includes('Too Many Requests')
+
+  if (isTemporarilyUnavailable) {
+    return `${AI_NAME.FULL} is temporarily overloaded.`
+  }
 
   if (isRateLimited) {
     const retryMatch = errorMessage.match(AI_RETRY_DELAY_REGEXP)

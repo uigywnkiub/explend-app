@@ -1572,8 +1572,21 @@ export async function getAnalyzedReceiptAI(file: Blob): Promise<string> {
       throw new Error('File blob is required.')
     }
 
-    const prompt =
-      'Analyze the provided receipt image. Extract structured information for each valid product: product description, amount, and the receipt transaction date. Return the date for each product as YYYY-MM-DD; if no reliable receipt date is visible, return an empty string. Exclude items with negative amounts or irrelevant entries (e.g., cashier names, cash register details, or non-product-related text). Do not include general summaries, totals, or subtotals. If the input is not a receipt image or contains invalid data, return an empty array.'
+    const prompt = `Read the image as a receipt from any country, language, or layout. Extract one entry for each clearly identifiable purchased product.
+
+For each entry:
+- description: the printed product name, kept concise and in its original language.
+- amount: the final positive line total actually charged for the full quantity on that row. Prefer the printed line total over the unit price. Multiply unit price by quantity only when both are clearly readable and no line total is printed. Include a product discount only when it is clearly tied to that row.
+- date: the receipt's transaction date as YYYY-MM-DD.
+
+Reading rules:
+- Interpret decimal and thousands separators from the printed number format. Return amount as a JSON number using a decimal point, and preserve cents/kopecks exactly; never round.
+- Read the whole receipt before extracting rows so you can distinguish product rows from quantity, unit price, discounts, tax, subtotal, grand total, payment, change, cashier, and register information.
+- Do not return subtotal, tax, delivery, payment, change, receipt total, or discount-only rows as products. This app records each product row separately, so including receipt totals would double-count spending.
+- Keep repeated product rows separate. Do not invent unreadable digits, products, prices, or dates. Skip a row if its product or final amount cannot be read reliably.
+- If the date is missing or ambiguous, use an empty string. If the image is not a receipt or has no reliably readable product rows, return an empty array.
+
+Return only a JSON array matching the provided response schema. No Markdown or extra text.`
 
     try {
       const imageParts = [

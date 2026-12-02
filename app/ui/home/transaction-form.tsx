@@ -298,11 +298,11 @@ function TransactionForm({
 
         const parsedRes: TReceipt[] = JSON.parse(res)
         const modifiedReceiptData = parsedRes
-          .filter((item) => item.amount > 0)
+          .filter((item) => Number.isFinite(item.amount) && item.amount > 0)
           .map((item) => ({
             ...item,
             date: typeof item.date === 'string' ? item.date : '',
-            amount: getFormattedCurrency(Math.round(item.amount), false),
+            amount: getFormattedCurrency(item.amount, false),
           }))
 
         setReceiptAIData(modifiedReceiptData)

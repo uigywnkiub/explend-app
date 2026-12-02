@@ -115,12 +115,18 @@ export const UploadReceiptAIModel = GenerativeAI.getGenerativeModel({
         properties: {
           description: {
             type: SchemaType.STRING,
+            description:
+              'The concise printed product name, in its original language.',
           },
           amount: {
             type: SchemaType.NUMBER,
+            description:
+              'The positive final line total actually charged for the full quantity, with fractional units preserved.',
           },
           date: {
             type: SchemaType.STRING,
+            description:
+              'The receipt transaction date in YYYY-MM-DD format, or an empty string when uncertain.',
           },
         },
         required: [
