@@ -198,8 +198,8 @@ importers:
         specifier: ^2.8.10
         version: 2.8.10(@types/react@19.3.3)(framer-motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@internationalized/date':
-        specifier: 3.12.0
-        version: 3.12.0
+        specifier: 3.12.4
+        version: 3.12.4
       '@next/third-parties':
         specifier: 16.5.0
         version: 16.5.0(next@16.5.0(@babel/core@7.29.17(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -2170,6 +2170,9 @@ packages:
 
   '@internationalized/date@3.12.0':
     resolution: {integrity: sha512-/PyIMzK29jtXaGU23qTvNZxvBXRtKbNnGDFD+PY6CZw/Y8Ex8pFUzkuCJCG9aOqmShjqhS9mPqP6Dk5onQY8rQ==}
+
+  '@internationalized/date@3.12.4':
+    resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
 
   '@internationalized/message@3.1.8':
     resolution: {integrity: sha512-Rwk3j/TlYZhn3HQ6PyXUV0XP9Uv42jqZGNegt0BXlxjE6G3+LwHjbQZAGHhCnCPdaA6Tvd3ma/7QzLlLkJxAWA==}
@@ -10055,6 +10058,10 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.24
 
+  '@internationalized/date@3.12.4':
+    dependencies:
+      '@swc/helpers': 0.5.24
+
   '@internationalized/message@3.1.8':
     dependencies:
       '@swc/helpers': 0.5.24
@@ -10415,7 +10422,7 @@ snapshots:
 
   '@react-aria/calendar@3.9.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@react-aria/i18n': 3.12.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@react-aria/interactions': 3.27.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@react-aria/live-announcer': 3.4.4
@@ -10468,7 +10475,7 @@ snapshots:
 
   '@react-aria/datepicker@3.16.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@internationalized/number': 3.6.5
       '@internationalized/string': 3.2.7
       '@react-aria/focus': 3.21.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -10540,7 +10547,7 @@ snapshots:
 
   '@react-aria/i18n@3.12.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@internationalized/message': 3.1.8
       '@internationalized/number': 3.6.5
       '@internationalized/string': 3.2.7
@@ -10850,7 +10857,7 @@ snapshots:
 
   '@react-stately/calendar@3.9.3(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@react-stately/utils': 3.11.0(react@19.3.1)
       '@react-types/calendar': 3.8.3(react@19.3.1)
       '@react-types/shared': 3.33.1(react@19.3.1)
@@ -10886,7 +10893,7 @@ snapshots:
 
   '@react-stately/datepicker@3.16.1(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@internationalized/number': 3.6.5
       '@internationalized/string': 3.2.7
       '@react-stately/form': 3.2.4(react@19.3.1)
@@ -11055,7 +11062,7 @@ snapshots:
 
   '@react-types/calendar@3.8.3(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@react-types/shared': 3.33.1(react@19.3.1)
       react: 19.3.1
 
@@ -11071,7 +11078,7 @@ snapshots:
 
   '@react-types/datepicker@3.13.5(react@19.3.1)':
     dependencies:
-      '@internationalized/date': 3.12.0
+      '@internationalized/date': 3.12.4
       '@react-types/calendar': 3.8.3(react@19.3.1)
       '@react-types/overlays': 3.9.4(react@19.3.1)
       '@react-types/shared': 3.33.1(react@19.3.1)
