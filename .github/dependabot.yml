@@ -8,7 +8,7 @@ updates:
     directory: '/'
     # Check the npm registry for updates every day (weekdays).
     schedule:
-      interval: 'weekly'
+      interval: 'monthly'
     versioning-strategy: 'auto'
     # Ignore major version updates for specific dependencies; add more entries as needed.
     ignore:
