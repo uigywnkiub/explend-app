@@ -12,8 +12,4 @@ updates:
     versioning-strategy: 'auto'
     # Ignore major version updates for specific dependencies; add more entries as needed.
     ignore:
-      - dependency-name: 'tailwind-merge'
-      - dependency-name: 'recharts'
       - dependency-name: '@internationalized/date'
-        update-types:
-          - 'version-update:semver-major'
