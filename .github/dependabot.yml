@@ -13,3 +13,12 @@ updates:
     # Ignore major version updates for specific dependencies; add more entries as needed.
     ignore:
       - dependency-name: '@internationalized/date'
+      - dependency-name: 'mongoose'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: '@sentry/nextjs'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: '@heroui/react'
+        update-types:
+          - 'version-update:semver-major'
