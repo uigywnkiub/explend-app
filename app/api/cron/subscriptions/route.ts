@@ -9,6 +9,7 @@ import {
   getCachedCurrencyData,
   getCachedSubscriptionsData,
 } from '@/app/lib/cached-queries'
+import { getEligibleSubscriptionsForDate } from '@/app/lib/data'
 import { createFormData, getEmojiFromCategory } from '@/app/lib/helpers'
 import UserSettingsModel from '@/app/lib/models/user-settings.model'
 import dbConnect from '@/app/lib/mongodb'
@@ -46,13 +47,6 @@ export async function GET(req: NextRequest) {
   await dbConnect()
 
   const today = new Date()
-  const todayDay = today.getDate()
-  const lastDayOfMonth = new Date(
-    today.getFullYear(),
-    today.getMonth() + 1,
-    0,
-  ).getDate()
-
   const userIds = await UserSettingsModel.distinct('userId', {
     'subscriptions.autoRenew': true,
   })
@@ -84,16 +78,7 @@ export async function GET(req: NextRequest) {
         ]),
       ).values(),
     ]
-    const eligibleSubs = subscriptions.filter((s) => {
-      const renewDay = Number(s.renewDay)
-      const effectiveRenewDay = Math.min(renewDay, lastDayOfMonth)
-
-      return (
-        s.autoRenew === true &&
-        s.isPaused !== true &&
-        effectiveRenewDay === todayDay
-      )
-    })
+    const eligibleSubs = getEligibleSubscriptionsForDate(subscriptions, today)
 
     for (const sub of eligibleSubs) {
       try {

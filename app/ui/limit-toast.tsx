@@ -16,10 +16,10 @@ import {
 } from '@/app/lib/actions'
 import {
   calculateTotalsByCategory,
+  getExceededCategoryLimits,
   getTransactionsByCurrMonth,
 } from '@/app/lib/data'
 import {
-  formatAmount,
   getCategoryWithEmoji,
   getEmojiFromCategory,
   getFromLocalStorage,
@@ -58,25 +58,7 @@ export default function LimitToast({ triggerBy, userCategories }: TProps) {
         getTransactionsByCurrMonth(transactions),
         true,
       )
-
-      const limits = limitsRaw
-        ?.filter((limit) => {
-          const categoryTotal = totals[limit.categoryName] || 0
-          const limitAmount = parseFloat(formatAmount(limit.limitAmount))
-
-          return categoryTotal > limitAmount
-        })
-        .map((limit) => {
-          const categoryTotal = totals[limit.categoryName]
-          const limitAmount = parseFloat(formatAmount(limit.limitAmount))
-
-          return {
-            categoryName: limit.categoryName,
-            amount: categoryTotal,
-            limit: limitAmount,
-            difference: categoryTotal - limitAmount,
-          }
-        })
+      const limits = getExceededCategoryLimits(totals, limitsRaw || [])
 
       const foundCategoryLimit = limits?.find(
         (l) => l.categoryName === selectedCategoryName,

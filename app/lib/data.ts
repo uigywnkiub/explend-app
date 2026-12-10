@@ -32,6 +32,7 @@ import type {
   TBankParsedRow,
   TCategories,
   TCategoriesItem,
+  TCategoryLimits,
   TChartData,
   TExpenseReport,
   TForecastData,
@@ -39,6 +40,7 @@ import type {
   TImportTransactions,
   TIncomeReport,
   TMonobankCsvRow,
+  TSubscriptions,
   TTransaction,
   TTransactionType,
   TUserSettings,
@@ -120,6 +122,41 @@ export const calculateTotalsByCategory = (
     },
     {} as Record<string, number>,
   )
+}
+
+export function getExceededCategoryLimits(
+  categoryTotals: Record<string, number>,
+  limits: TCategoryLimits[],
+) {
+  return limits.flatMap(({ categoryName, limitAmount }) => {
+    const amount = categoryTotals[categoryName] || 0
+    const limit = parseFloat(formatAmount(limitAmount))
+
+    return amount > limit
+      ? [{ categoryName, amount, limit, difference: amount - limit }]
+      : []
+  })
+}
+
+export function getEligibleSubscriptionsForDate(
+  subscriptions: TSubscriptions[],
+  date: Date,
+): TSubscriptions[] {
+  const todayDay = date.getDate()
+  const lastDayOfMonth = new Date(
+    date.getFullYear(),
+    date.getMonth() + 1,
+    0,
+  ).getDate()
+
+  return subscriptions.filter((subscription) => {
+    if (!subscription.autoRenew || subscription.isPaused) return false
+
+    const renewDay = Number(subscription.renewDay)
+    const effectiveRenewDay = Math.min(renewDay, lastDayOfMonth)
+
+    return effectiveRenewDay === todayDay
+  })
 }
 
 export const calculateMonthlyReportData = (
