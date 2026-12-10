@@ -31,7 +31,7 @@
     "@heroui/react": "^2.8.10",
     "@internationalized/date": "3.12.0",
     "@next/third-parties": "16.5.1",
-    "@sentry/nextjs": "^10.78.0",
+    "@sentry/nextjs": "^11.23.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
