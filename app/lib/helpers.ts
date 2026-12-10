@@ -35,6 +35,7 @@ import {
   AI_RETRY_DELAY_REGEXP,
   TRANSACTION_AMOUNT_COMPARISON_REGEXP,
   TRANSACTION_AMOUNT_RANGE_REGEXP,
+  WHITESPACE_REGEXP,
 } from '@/config/constants/regexp'
 import { ROUTE } from '@/config/constants/routes'
 
@@ -207,7 +208,7 @@ export const formatTime = (dateStr: Date): string => {
 export const convertToNumber = (value: string | number): number => {
   if (typeof value === 'string') {
     // Remove any whitespace characters from the string and convert to number.
-    return Number(value.replace(/\s/g, ''))
+    return Number(value.replace(WHITESPACE_REGEXP, ''))
   }
 
   return value
@@ -286,7 +287,7 @@ export const getFormattedBalance = (balance: TTransaction['balance']) => {
 
 export const formatAmount = (value: string): string => {
   const rawAmount = value
-    ?.replace(/\s/g, '')
+    ?.replace(WHITESPACE_REGEXP, '')
     ?.replace(',', '.')
     ?.replace(/^0+/, '')
 

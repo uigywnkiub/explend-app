@@ -16,6 +16,7 @@ import {
   RESEND_EMAIL,
 } from '@/config/constants/main'
 import { DEFAULT_TRANSACTION_LIMIT } from '@/config/constants/navigation'
+import { WHITESPACE_REGEXP } from '@/config/constants/regexp'
 import { ROUTE } from '@/config/constants/routes'
 
 import TransactionModel from '@/app/lib/models/transaction.model'
@@ -777,7 +778,9 @@ export async function importBankTransactions(
         id: crypto.randomUUID(),
         userId,
         description,
-        amount: Math.round(Math.abs(rawAmount)).toString().replace(/\s/g, ''),
+        amount: Math.round(Math.abs(rawAmount))
+          .toString()
+          .replace(WHITESPACE_REGEXP, ''),
         category: resolvedCategories[i],
         isIncome: rawAmount > 0,
         isSubscription: false,
@@ -842,7 +845,10 @@ export async function editTransactionById(
           updateFields.description = newTransactionData.description.trim()
         }
         if (newTransactionData.amount) {
-          updateFields.amount = newTransactionData.amount.replace(/\s/g, '')
+          updateFields.amount = newTransactionData.amount.replace(
+            WHITESPACE_REGEXP,
+            '',
+          )
           const amount = parseFloat(updateFields.amount)
           let balance = 0
           if (newTransactionData.isIncome) {

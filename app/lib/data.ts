@@ -19,6 +19,8 @@ import {
 } from 'date-fns'
 import ExcelJS from 'exceljs'
 
+import { WHITESPACE_REGEXP } from '@/config/constants/regexp'
+
 import {
   formatAmount,
   formatPercentage,
@@ -546,7 +548,7 @@ export const parseMonobankCsv = (
 
   for (const row of raw) {
     const rawAmount = parseFloat(
-      row['Сума в валюті картки (UAH)']?.replace(/\s/g, '') || '',
+      row['Сума в валюті картки (UAH)']?.replace(WHITESPACE_REGEXP, '') || '',
     )
     const description = row['Деталі операції']?.trim()
     const dateStr = row['Дата i час операції']?.trim()
@@ -607,7 +609,7 @@ export const parsePrivat24Xlsx = async (
     if (rowNumber <= 2) return
 
     const rawAmount = parseFloat(
-      String(row.getCell(amountCol).value || '').replace(/\s/g, ''),
+      String(row.getCell(amountCol).value || '').replace(WHITESPACE_REGEXP, ''),
     )
     const description = String(row.getCell(descCol).value || '').trim()
     const dateStr = String(row.getCell(dateCol).value || '').trim()

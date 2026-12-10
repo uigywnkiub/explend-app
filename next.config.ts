@@ -8,6 +8,7 @@ import {
   DEFAULT_SERVER_ACTION_BODY_SIZE_LIMIT,
   IS_PROD,
 } from './config/constants/main'
+import { SVG_REGEXP } from './config/constants/regexp'
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
@@ -41,12 +42,12 @@ const nextConfig: NextConfig = {
       // Reapply the existing rule, but only for svg imports ending in ?url
       {
         ...fileLoaderRule,
-        test: /\.svg$/i,
+        test: SVG_REGEXP,
         resourceQuery: /url/, // *.svg?url
       },
       // Convert all other *.svg imports to React components.
       {
-        test: /\.svg$/i,
+        test: SVG_REGEXP,
         issuer: fileLoaderRule.issuer,
         resourceQuery: { not: [...fileLoaderRule.resourceQuery.not, /url/] }, // exclude if *.svg?url
         use: ['@svgr/webpack'],
@@ -54,7 +55,7 @@ const nextConfig: NextConfig = {
     )
 
     // Modify the file loader rule to ignore *.svg, since we have it handled now.
-    fileLoaderRule.exclude = /\.svg$/i
+    fileLoaderRule.exclude = SVG_REGEXP
 
     return config
   },

@@ -1,11 +1,15 @@
 import { z } from 'zod'
 
+import { WHITESPACE_REGEXP } from '@/config/constants/regexp'
+
 export const createTransactionSchema = z.object({
   description: z.string().trim().min(1, 'Description is required.'),
   amount: z
     .string()
     .trim()
-    .transform((value) => value.replace(/\s/g, '').replace(',', '.'))
+    .transform((value) =>
+      value.replace(WHITESPACE_REGEXP, '').replace(',', '.'),
+    )
     .refine((value) => /^\d+(\.\d+)?$/.test(value), {
       message: 'Amount must be a valid number.',
     })
