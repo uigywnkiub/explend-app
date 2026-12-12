@@ -28,10 +28,14 @@ export default function WithSidebar({
         >
           <div className='flex h-screen flex-col items-start justify-between gap-6 overflow-x-hidden overflow-y-scroll p-8'>
             <nav className={linkWrapper} aria-label='Top left menu'>
-              <Navbar linksGroup='top' withLogo />
+              <Suspense fallback={null}>
+                <Navbar linksGroup='top' withLogo />
+              </Suspense>
             </nav>
             <nav className={linkWrapper} aria-label='Bottom left menu'>
-              <Navbar linksGroup='bottom' />
+              <Suspense fallback={null}>
+                <Navbar linksGroup='bottom' />
+              </Suspense>
               <div className='h-14 w-full shrink-0'>
                 <Suspense
                   fallback={
