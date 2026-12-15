@@ -46,7 +46,7 @@
     "emoji-regex": "^11.0.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "exceljs": "^4.4.0",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.2",
     "get-user-locale": "^3.0.1",
     "heic2any": "^0.0.4",
     "import-in-the-middle": "^3.7.2",
