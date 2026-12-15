@@ -48,21 +48,26 @@ function HoverItem({
             .getElementById(`transaction-date-${index}`)
             ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }
-        style={{
-          width:
-            hoverIndex === null
-              ? undefined
-              : `${Math.max(16, 38 - Math.abs(index - hoverIndex) * 7)}px`,
-        }}
-        className={`group-hover:bg-foreground h-1 rounded-full transition-[width,background-color,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current ? 'bg-foreground w-8 shadow-[0_0_10px_currentColor]' : active ? 'bg-default-600 w-6' : 'bg-default-400 w-4'}`}
-      />
+        className='flex h-full w-full items-center justify-end py-1'
+      >
+        <span
+          aria-hidden='true'
+          style={{
+            width:
+              hoverIndex === null
+                ? undefined
+                : `${Math.max(16, 38 - Math.abs(index - hoverIndex) * 7)}px`,
+          }}
+          className={`group-hover:bg-foreground h-1 rounded-full transition-[width,background-color,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current ? 'bg-default-700 group-hover:bg-foreground w-8 shadow-[0_0_10px_currentColor]' : active ? 'bg-default-400 group-hover:bg-foreground w-6' : 'bg-default-200 w-4'}`}
+        />
+      </button>
       {hovered && (
         <div className='animate-in fade-in slide-in-from-right-2 bg-content1 absolute top-1/2 right-11 z-[60] w-72 -translate-y-1/2 rounded-2xl p-4 text-sm shadow-xl duration-200'>
           <div className='mb-2 font-semibold'>{group.date}</div>
           {group.items.slice(0, 3).map((item, i) => (
             <div
               key={i}
-              className='text-default-600 flex justify-between gap-2 py-1'
+              className='text-default-500 flex justify-between gap-2 py-1'
             >
               <span className='min-w-0 flex-1 truncate'>
                 {item.description || item.category}
