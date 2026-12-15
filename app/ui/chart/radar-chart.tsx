@@ -283,10 +283,9 @@ function RadarChart({ transactionsRaw, categories, currency }: TProps) {
                 dataKey={DATA_KEY.CATEGORY}
                 tick={(props) => {
                   const category = props.payload.value
-                  const medal =
-                    areMedalsHidden || areCategoryNamesHidden
-                      ? ''
-                      : getCategoryMedalByAmount(chartData, category)
+                  const medal = areMedalsHidden
+                    ? ''
+                    : getCategoryMedalByAmount(chartData, category)
                   const categoryLabel = areCategoryNamesHidden
                     ? getEmojiFromCategory(category)
                     : category
@@ -295,8 +294,9 @@ function RadarChart({ transactionsRaw, categories, currency }: TProps) {
                     <HeroUITooltip content='Search by category' placement='top'>
                       <RechartText
                         {...props}
+                        fill='currentColor'
                         className={cn(
-                          'fill-foreground hover:opacity-hover md:text-medium cursor-pointer text-sm outline-hidden',
+                          'text-foreground! hover:opacity-hover md:text-medium cursor-pointer text-sm outline-hidden',
                           areCategoryNamesHidden &&
                             'text-lg! sm:text-xl! md:text-2xl!',
                         )}

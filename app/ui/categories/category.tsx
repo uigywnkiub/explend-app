@@ -106,7 +106,7 @@ function Category({
 
   const categoryItems = category.items?.map((item, itemIndex) => (
     <CategoryItem
-      key={`${item.name}-${itemIndex}`}
+      key={item.name}
       item={item}
       categoryIndex={index}
       itemIndex={itemIndex}
