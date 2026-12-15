@@ -42,14 +42,14 @@
     "csv-parse": "^7.0.3",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
-    "emoji-picker-react": "^5.1.4",
+    "emoji-picker-react": "^5.1.5",
     "emoji-regex": "^11.0.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "exceljs": "^4.4.0",
     "framer-motion": "^14.14.0",
     "get-user-locale": "^3.0.1",
     "heic2any": "^0.0.4",
-    "import-in-the-middle": "^3.7.1",
+    "import-in-the-middle": "^3.7.2",
     "ios-haptics": "^2.0.1",
     "mongoose": "^8.24.13",
     "mongoose-encryption-decryption": "^1.2.1",
@@ -64,7 +64,7 @@
     "react-use": "^17.6.1",
     "recharts": "3.11.3",
     "require-in-the-middle": "^8.0.1",
-    "resend": "^6.43.0",
+    "resend": "^6.44.0",
     "tailwind-merge": "^3.7.3",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
@@ -77,8 +77,8 @@
     "@svgr/webpack": "^8.1.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@trivago/prettier-plugin-sort-imports": "^6.1.0",
-    "@types/node": "^24.19.4",
+    "@trivago/prettier-plugin-sort-imports": "^6.1.2",
+    "@types/node": "^24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/react-highlight-words": "^0.20.1",
@@ -99,10 +99,10 @@
     "eslint-plugin-unused-imports": "^4.4.1",
     "husky": "^9.1.7",
     "jsdom": "^28.1.0",
-    "knip": "^6.54.0",
+    "knip": "^6.56.0",
     "lint-staged": "^17.7.0",
-    "postcss": "^8.5.34",
-    "prettier": "^3.10.2",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
@@ -161,5 +161,5 @@
   "engines": {
     "node": "22.x"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }
