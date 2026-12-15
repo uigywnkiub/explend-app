@@ -81,6 +81,7 @@ function TransactionList({
           return (
             <motion.div
               key={date}
+              id={`transaction-date-${idx}`}
               className={cn('mx-auto max-w-3xl', idx !== 0 && 'pt-4')}
               {...MOTION_LIST(idx)}
             >

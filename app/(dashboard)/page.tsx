@@ -31,6 +31,7 @@ import Search from '../ui/home/search'
 import SearchedTransactions from '../ui/home/searched-transactions'
 import TransactionForm from '../ui/home/transaction-form'
 import TransactionList from '../ui/home/transaction-list'
+import TransactionPageNav from '../ui/home/transaction-page-nav'
 import NoTransactionsPlug from '../ui/no-transactions-plug'
 import PaginationList from '../ui/pagination/pagination-list'
 import WithSidebarContent from '../ui/sidebar/with-sidebar-content'
@@ -154,110 +155,127 @@ async function HomePageContent(props: {
   )
 
   const content = (
-    <div className='mx-auto max-w-3xl'>
-      <h1 className='mb-4 text-center text-3xl font-semibold md:mb-8'>
-        {NAV_TITLE.HOME}
-      </h1>
-      <div className='mx-auto flex flex-col gap-y-0'>
-        <BalanceCardSection
-          user={session?.user}
-          balancePromise={balancePromise}
-          currency={currency}
-          hasTransactions={totalEntries > 0}
-          transactionCount={totalEntries}
-        />
-        <form action={createTransactionWithExtraData} className='mt-4'>
-          <TransactionForm
+    <>
+      <TransactionPageNav
+        groups={Object.entries(groupedTransactionsByDate).map(
+          ([date, items]) => ({
+            date,
+            items: items.map(({ description, category, amount, isIncome }) => ({
+              description,
+              category,
+              amount,
+              isIncome,
+            })),
+          }),
+        )}
+      />
+      <div className='mx-auto max-w-3xl'>
+        <h1 className='mb-4 text-center text-3xl font-semibold md:mb-8'>
+          {NAV_TITLE.HOME}
+        </h1>
+        <div className='mx-auto flex flex-col gap-y-0'>
+          <BalanceCardSection
+            user={session?.user}
+            balancePromise={balancePromise}
             currency={currency}
-            userCategories={userCategories}
-            isAiFeaturesEnabled={isAiFeaturesEnabled}
+            hasTransactions={totalEntries > 0}
+            transactionCount={totalEntries}
           />
-        </form>
-        <div className='text-default-500 text-center'>
-          {totalEntries === 0 ? (
-            <div className='mt-4'>
-              <NoTransactionsPlug />
-            </div>
+          <form action={createTransactionWithExtraData} className='mt-4'>
+            <TransactionForm
+              currency={currency}
+              userCategories={userCategories}
+              isAiFeaturesEnabled={isAiFeaturesEnabled}
+            />
+          </form>
+          <div className='text-default-500 text-center'>
+            {totalEntries === 0 ? (
+              <div className='mt-4'>
+                <NoTransactionsPlug />
+              </div>
+            ) : (
+              <>
+                <Search
+                  hasSearchedTransactionsByQuery={
+                    hasSearchedTransactionsByQuery
+                  }
+                />
+                <div className='my-2 pt-4 text-sm'>
+                  {hasActiveFilters ? (
+                    <p className='hover:text-foreground inline hover:cursor-none'>
+                      {allSearchedTransactionsByQuery.length === 0
+                        ? 'No Transactions Found'
+                        : `Found ${pluralize(
+                            allSearchedTransactionsByQuery.length,
+                            'Transaction',
+                            'Transactions',
+                          )}`}
+                    </p>
+                  ) : (
+                    <p className='hover:text-foreground inline hover:cursor-none'>
+                      Last{' '}
+                      {pluralize(
+                        transactions.length,
+                        'Transaction',
+                        'Transactions',
+                      )}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        {totalEntries === 0 && (
+          <div className='mt-6'>
+            <CreateTestTransactions
+              userId={userId}
+              currency={currency}
+              userCategories={userCategories}
+            />
+          </div>
+        )}
+        <TransactionList
+          groupedTransactionsByDate={groupedTransactionsByDate}
+          totalsTransactionsByDate={totalsTransactionsByDate}
+          userId={userId}
+          currency={currency}
+          userCategories={userCategories}
+        />
+        {hasActiveFilters && allSearchedTransactionsByQuery.length > 0 && (
+          <SearchedTransactions
+            currency={currency}
+            searchedTransactionsByQuery={allSearchedTransactionsByQuery}
+          />
+        )}
+        <div className='mx-auto mt-4'>
+          {hasActiveFilters ? (
+            allSearchedTransactionsByQuery.length > 0 && (
+              <PaginationList
+                totalPages={searchedTotalPages}
+                totalEntries={allSearchedTransactionsByQuery.length}
+                limit={limit}
+              />
+            )
           ) : (
             <>
-              <Search
-                hasSearchedTransactionsByQuery={hasSearchedTransactionsByQuery}
-              />
-              <div className='my-2 pt-4 text-sm'>
-                {hasActiveFilters ? (
-                  <p className='hover:text-foreground inline hover:cursor-none'>
-                    {allSearchedTransactionsByQuery.length === 0
-                      ? 'No Transactions Found'
-                      : `Found ${pluralize(
-                          allSearchedTransactionsByQuery.length,
-                          'Transaction',
-                          'Transactions',
-                        )}`}
-                  </p>
-                ) : (
-                  <p className='hover:text-foreground inline hover:cursor-none'>
-                    Last{' '}
-                    {pluralize(
-                      transactions.length,
-                      'Transaction',
-                      'Transactions',
-                    )}
-                  </p>
-                )}
-              </div>
+              {totalEntries > 0 && (
+                <PaginationList
+                  totalPages={totalPages}
+                  totalEntries={totalEntries}
+                  limit={limit}
+                />
+              )}
+              {hasTestTransactions && (
+                <div className='mt-6'>
+                  <DeleteTestTransactions userId={userId} />
+                </div>
+              )}
             </>
           )}
         </div>
       </div>
-      {totalEntries === 0 && (
-        <div className='mt-6'>
-          <CreateTestTransactions
-            userId={userId}
-            currency={currency}
-            userCategories={userCategories}
-          />
-        </div>
-      )}
-      <TransactionList
-        groupedTransactionsByDate={groupedTransactionsByDate}
-        totalsTransactionsByDate={totalsTransactionsByDate}
-        userId={userId}
-        currency={currency}
-        userCategories={userCategories}
-      />
-      {hasActiveFilters && allSearchedTransactionsByQuery.length > 0 && (
-        <SearchedTransactions
-          currency={currency}
-          searchedTransactionsByQuery={allSearchedTransactionsByQuery}
-        />
-      )}
-      <div className='mx-auto mt-4'>
-        {hasActiveFilters ? (
-          allSearchedTransactionsByQuery.length > 0 && (
-            <PaginationList
-              totalPages={searchedTotalPages}
-              totalEntries={allSearchedTransactionsByQuery.length}
-              limit={limit}
-            />
-          )
-        ) : (
-          <>
-            {totalEntries > 0 && (
-              <PaginationList
-                totalPages={totalPages}
-                totalEntries={totalEntries}
-                limit={limit}
-              />
-            )}
-            {hasTestTransactions && (
-              <div className='mt-6'>
-                <DeleteTestTransactions userId={userId} />
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+    </>
   )
 
   return content
