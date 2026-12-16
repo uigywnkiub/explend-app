@@ -39,7 +39,7 @@ function HoverItem({
         setHoverIndex(index)
       }}
       onMouseLeave={() => setHoverIndex(null)}
-      className='group relative flex h-4 w-10 items-center justify-end'
+      className='group relative flex h-4 w-8 items-center justify-end'
     >
       <button
         aria-label={`Go to ${group.date}`}
@@ -56,9 +56,9 @@ function HoverItem({
             width:
               hoverIndex === null
                 ? undefined
-                : `${Math.max(16, 38 - Math.abs(index - hoverIndex) * 7)}px`,
+                : `${Math.max(14, 34 - Math.abs(index - hoverIndex) * 7)}px`,
           }}
-          className={`group-hover:bg-foreground h-1 rounded-full transition-[width,background-color,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current ? 'bg-default-700 group-hover:bg-foreground w-8 shadow-[0_0_10px_currentColor]' : active ? 'bg-default-400 group-hover:bg-foreground w-6' : 'bg-default-200 w-4'}`}
+          className={`group-hover:bg-foreground h-1 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${current ? 'bg-default-700 group-hover:bg-foreground w-7' : active ? 'bg-default-400 group-hover:bg-foreground w-5' : 'bg-default-200 w-3'}`}
         />
       </button>
       {hovered && (
