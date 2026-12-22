@@ -4,7 +4,11 @@ import { type RefObject, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useHoverDirty } from 'react-use'
 
-import { getFormattedCurrency } from '@/app/lib/helpers'
+import {
+  getCategoryWithoutEmoji,
+  getEmojiFromCategory,
+  getFormattedCurrency,
+} from '@/app/lib/helpers'
 
 type Item = {
   description: string
@@ -70,7 +74,8 @@ function HoverItem({
               className='text-default-500 flex justify-between gap-2 py-1'
             >
               <span className='min-w-0 flex-1 truncate'>
-                {item.description || item.category}
+                {getEmojiFromCategory(item.category)}{' '}
+                {item.description || getCategoryWithoutEmoji(item.category)}
               </span>
               <span
                 className={`shrink-0 whitespace-nowrap ${item.isIncome ? 'text-success' : ''}`}
