@@ -72,7 +72,16 @@ function TransactionList({
       <AnimatePresence>
         {Object.keys(groupedTransactionsByDate)?.map((date, idx) => {
           const { income, expense } = totalsTransactionsByDate[date]
-          const transactionsCount = groupedTransactionsByDate[date]?.length || 0
+          const transactions = groupedTransactionsByDate[date]
+          const transactionsCount = transactions?.length || 0
+          const transactionCounts = transactions.reduce(
+            (counts, transaction) => {
+              counts[transaction.isIncome ? 'income' : 'expense'] += 1
+
+              return counts
+            },
+            { income: 0, expense: 0 },
+          )
 
           const incomeIcon = <PiArrowCircleUpFill className='fill-success' />
           const expenseIcon = <PiArrowCircleDownFill className='fill-danger' />
@@ -98,24 +107,31 @@ function TransactionList({
                   isSm
                   query={[query]}
                 />
-                <div className='flex gap-2 text-sm hover:cursor-none'>
-                  <FlowValue
-                    value={income}
-                    currency={currency}
-                    icon={incomeIcon}
-                    wrapperClassName={totalWrapper}
-                  />
-                  <FlowValue
-                    value={expense}
-                    currency={currency}
-                    icon={expenseIcon}
-                    wrapperClassName={totalWrapper}
-                  />
-                </div>
+                {(transactionCounts.income > 1 ||
+                  transactionCounts.expense > 1) && (
+                  <div className='flex gap-2 text-sm hover:cursor-none'>
+                    {transactionCounts.income > 1 && (
+                      <FlowValue
+                        value={income}
+                        currency={currency}
+                        icon={incomeIcon}
+                        wrapperClassName={totalWrapper}
+                      />
+                    )}
+                    {transactionCounts.expense > 1 && (
+                      <FlowValue
+                        value={expense}
+                        currency={currency}
+                        icon={expenseIcon}
+                        wrapperClassName={totalWrapper}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
               <ul>
                 <AnimatePresence>
-                  {groupedTransactionsByDate[date].map((t, idx) => {
+                  {transactions.map((t, idx) => {
                     const hasCategoryChanged = changedCategoryIds.has(t.id)
 
                     return (
